@@ -39,7 +39,7 @@ export function BillingPage() {
       </>}
     >
       <Kpis items={[
-        { label: "Money received", value: inr(invoices.reduce((n, i) => n + invoicePaid(i), 0)), note: `From ${plural(invoices.length, "invoice")}` },
+        { label: "Total revenue", value: inr(invoices.reduce((n, i) => n + invoicePaid(i), 0)), note: `Received on ${plural(invoices.length, "invoice")}` },
         { label: "Outstanding", value: inr(open.reduce((n, i) => n + invoiceDue(i), 0)), note: overdue.length ? `${inr(overdue.reduce((n, i) => n + invoiceDue(i), 0))} is overdue` : "Nothing overdue", tone: overdue.length ? "bad" : undefined },
         { label: "Pending payments", value: num(open.length), note: `${overdue.length} past the due date` },
         { label: "Paid invoices", value: num(paid.length), note: `of ${invoices.length}` },

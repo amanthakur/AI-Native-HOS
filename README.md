@@ -38,7 +38,8 @@ The build is plain static files, so any host works.
 1. **AI Receptionist.** Under "Try it as a patient", press the cardiologist question, answer "Tomorrow morning", then
    "The first one". The booking reference is real within the demo.
 2. **Calendar.** Go to tomorrow. The new visit is there. Drag it to another free slot.
-3. **AI Receptionist** again, "Start again", then "I have chest pain". It gives the emergency numbers, gives no advice
+3. **AI Receptionist** again, "Start again", then "Mujhe dil ke doctor ko dikhana hai". It books in Hindi too. Start again
+   once more with "I have chest pain". It gives the emergency numbers, gives no advice
    and calls the front desk.
 4. **Conversations.** Open that chat, take over from the AI, reply, and add an internal note.
 5. **AI Command Centre.** Approve the drafted purchase order. Then find it under Pharmacy & Inventory, Purchase orders,
@@ -93,7 +94,8 @@ types/               the shape of every record
 ## Limits of this phase
 
 - Sign-in accepts anything and protects nothing. Roles and permissions can be edited but are not enforced.
-- The AI Receptionist follows a script. It understands common phrasings, not free conversation.
+- The AI Receptionist follows a script. It understands common phrasings in English and
+  Hindi, not free conversation.
 - Totals before today are sample figures. They are not the sum of the records in the app.
 - Records are saved in one browser. Two people do not see each other's changes.
 - Do not enter real patient information. Before that, the product needs a backend with access control, audit logs,

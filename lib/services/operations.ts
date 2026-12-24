@@ -1,13 +1,18 @@
 import type { AiActivity, Invoice, Payment, Product, PurchaseOrder, StockMovement } from "@/types";
 import { api } from "@/lib/api";
+import { stockStatus } from "@/lib/inventory";
 import { useDb } from "@/store/db";
 import { ME } from "@/store/ui";
+import { notify } from "./notify";
 
 /** Changes stock by a signed amount and writes the movement beside it. */
 export async function moveStock(product: Product, type: StockMovement["type"], change: number, reason: string) {
   const balance = Math.max(0, product.quantity + change);
   await api.products.update(product.id, { quantity: balance });
   await api.movements.create({ productId: product.id, productName: product.name, type, quantity: change, balance, reason, by: ME.name, at: new Date().toISOString() });
+  const after = { ...product, quantity: balance };
+  if (change < 0 && stockStatus(after) !== "In stock" && stockStatus(product) !== stockStatus(after))
+    notify("lowStock", { title: `${stockStatus(after)}: ${product.name}`, body: `${balance} left. The reorder level is ${product.reorderLevel}.`, tone: "warning", href: "/inventory?tab=alerts" });
 }
 
 /** Marks an order received and puts its items into stock. */

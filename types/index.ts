@@ -192,6 +192,8 @@ export type BookingMemory = {
   date?: ISODate;
   offered?: Time[];
   appointmentId?: string;
+  /** The language of the chat so far. */
+  lang?: "en" | "hi";
   /** Messages in a row the receptionist did not understand. */
   misses?: number;
   /** Set when the person asked to move this appointment, not book a new one. */
@@ -318,7 +320,7 @@ export type Settings = {
   hours: { day: string; open: boolean; from: Time; to: Time }[];
   notifications: Record<string, Record<string, boolean>>;
   whatsapp: { status: "Connected" | "Not connected" | "Configuration required"; displayName: string; phone: string; businessId: string; phoneNumberId: string; webhookVerified: boolean; reminders: boolean };
-  ai: { greeting: string; languages: string[]; tone: "Formal" | "Friendly"; handoffAfter: number; afterHours: boolean; discloseAi: boolean };
+  ai: { greeting: string; languages: string[]; tone: "Formal" | "Friendly"; handoffAfter: number; afterHours: boolean };
   billing: { prefix: string; dueDays: number; methods: PaymentMethod[]; upiId: string; footer: string };
 };
 

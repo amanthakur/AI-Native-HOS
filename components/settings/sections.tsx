@@ -38,7 +38,7 @@ export function AppointmentSettings() {
           <NumberInput name="advanceDays" label="Bookings open, in days ahead" />
           <NumberInput name="cancelHours" label="Free cancellation until, in hours before" />
           <NumberInput name="reminderHours" label="Send a reminder, in hours before" />
-          <SwitchField name="allowOnline" label="Offer online visits" />
+          <SwitchField name="allowOnline" label="Offer online visits" description="Off, the booking form offers in-person visits only." />
           <SwitchField name="autoConfirm" label="Confirm AI bookings without the front desk" />
         </FormGrid>
       </SchemaForm>
@@ -60,7 +60,7 @@ export function HoursSettings() {
           <li key={h.day} className="flex-wrap">
             <span className="w-28 font-medium">{h.day}</span>
             <Switch aria-label={`Open on ${h.day}`} checked={h.open} onCheckedChange={(open) => change(i, { open })} />
-            {h.open ? <span className="flex items-center gap-2"><span className="w-32"><TimePicker aria-labelledby={`from-${i}`} locale="en-IN" value={h.from} onChange={(t) => t && change(i, { from: t })} /></span><span className="nv-sr-only" id={`from-${i}`}>{h.day} opens</span>to<span className="w-32"><TimePicker aria-labelledby={`to-${i}`} locale="en-IN" value={h.to} onChange={(t) => t && change(i, { to: t })} /></span><span className="nv-sr-only" id={`to-${i}`}>{h.day} closes</span></span> : <span className="quiet">Closed</span>}
+            {h.open ? <span className="flex flex-wrap items-center gap-2"><span className="w-32"><TimePicker aria-labelledby={`from-${i}`} locale="en-IN" value={h.from} onChange={(t) => t && change(i, { from: t })} /></span><span className="nv-sr-only" id={`from-${i}`}>{h.day} opens</span>to<span className="w-32"><TimePicker aria-labelledby={`to-${i}`} locale="en-IN" value={h.to} onChange={(t) => t && change(i, { to: t })} /></span><span className="nv-sr-only" id={`to-${i}`}>{h.day} closes</span></span> : <span className="quiet">Closed</span>}
           </li>
         ))}
       </ul>
@@ -84,16 +84,15 @@ export function AiSettings() {
     <Panel>
       <SchemaForm
         stays submitLabel="Save changes" defaults={{ ...ai, handoffAfter: String(ai.handoffAfter) }}
-        schema={z.object({ greeting: required("a greeting"), languages: z.array(z.string()).min(1, "Choose at least one language."), tone: z.enum(["Formal", "Friendly"]), handoffAfter: z.string(), afterHours: z.boolean(), discloseAi: z.boolean() })}
+        schema={z.object({ greeting: required("a greeting"), languages: z.array(z.string()).min(1, "Choose at least one language."), tone: z.enum(["Formal", "Friendly"]), handoffAfter: z.string(), afterHours: z.boolean() })}
         onSubmit={async (v) => { await saveSettings("ai", { ...v, handoffAfter: Number(v.handoffAfter) }); saved(); }}
       >
         <FormGrid>
           <AreaField name="greeting" label="Greeting" description="Say that it is an AI, so patients know who they are writing to." wide />
-          <ChipsField name="languages" label="Languages" options={same(["English", "Hindi", "Marathi", "Gujarati", "Tamil", "Telugu", "Kannada", "Bengali"])} wide />
+          <ChipsField name="languages" label="Languages" options={same(["English", "Hindi", "Marathi", "Gujarati", "Tamil", "Telugu", "Kannada", "Bengali"])} wide description="The demo script answers in English and Hindi. Other languages need the real AI model." />
           <SelectField name="tone" label="Tone" options={["Friendly", "Formal"]} />
           <SelectField name="handoffAfter" label="Call a person after" options={[1, 2, 3].map((n) => ({ value: String(n), label: `${n} ${n === 1 ? "message" : "messages"} it can’t understand` }))} />
           <SwitchField name="afterHours" label="Answer when the front desk is closed" />
-          <SwitchField name="discloseAi" label="Sign each reply as “AI Receptionist”" />
         </FormGrid>
       </SchemaForm>
     </Panel>
@@ -110,10 +109,10 @@ export function BillingSettings() {
         onSubmit={async (v) => { await saveSettings("billing", v); saved(); }}
       >
         <FormGrid>
-          <TextField name="prefix" label="Invoice number prefix" disabled description="Fixed in the demo." />
+          <TextField name="prefix" label="Invoice number prefix" description="Used for new invoices." />
           <NumberInput name="dueDays" label="Payment due, in days" />
           <ChipsField name="methods" label="Payment methods" options={same(["UPI", "Cash", "Card", "Bank transfer"])} wide />
-          <TextField name="upiId" label="UPI ID" description="Not used for real payments." />
+          <TextField name="upiId" label="UPI ID" description="Shown on unpaid invoices. No real payment is taken." />
           <TextField name="footer" label="Line at the foot of invoices" />
         </FormGrid>
       </SchemaForm>

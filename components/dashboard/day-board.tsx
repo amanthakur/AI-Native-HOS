@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
+import { Button } from "neev";
 import { Keys, Person } from "@/components/ui/layout";
 import { useList } from "@/hooks/use-data";
 import { dayState, slotsFor } from "@/lib/scheduling";
@@ -46,8 +47,8 @@ export function DayBoard({ doctors, date = today() }: { doctors: Doctor[]; date?
                   const label = `${d.name}, ${fmtTime(s.time)}`;
                   return (
                     <Fragment key={s.time}>
-                      {s.state === "free" ? <button type="button" className="slot" style={style} title={`${fmtTime(s.time)}, free`} aria-label={`Book ${label}`} onClick={() => open({ kind: "new-appointment", defaults: { doctorId: d.id, date, time: s.time } })} />
-                        : s.appointment ? <button type="button" className="slot" data-state="booked" style={style} title={`${fmtTime(s.time)}, ${s.appointment.patientName}`} aria-label={`Open ${label}, ${s.appointment.patientName}`} onClick={() => open({ kind: "view-appointment", id: s.appointment!.id })} />
+                      {s.state === "free" ? <button type="button" tabIndex={-1} className="slot" style={style} title={`${fmtTime(s.time)}, free`} aria-label={`Book ${label}`} onClick={() => open({ kind: "new-appointment", defaults: { doctorId: d.id, date, time: s.time } })} />
+                        : s.appointment ? <button type="button" tabIndex={-1} className="slot" data-state="booked" style={style} title={`${fmtTime(s.time)}, ${s.appointment.patientName}`} aria-label={`Open ${label}, ${s.appointment.patientName}`} onClick={() => open({ kind: "view-appointment", id: s.appointment!.id })} />
                         : <span className="slot" data-state={s.state} style={style} />}
                     </Fragment>
                   );
@@ -57,7 +58,7 @@ export function DayBoard({ doctors, date = today() }: { doctors: Doctor[]; date?
             ) : (
               <div className="board__track" data-closed=""><span>{day.label}</span></div>
             )}
-            <span className="num text-sm text-ink-2 text-end">{day.open ? `${free} free` : "Closed"}</span>
+            <div className="text-end">{free ? <Button size="sm" variant="ghost" className="num" aria-label={`Book ${d.name}, ${free} slots free`} onClick={() => open({ kind: "new-appointment", defaults: { doctorId: d.id, date } })}>{free} free</Button> : <span className="px-3 text-sm text-ink-2">{day.open ? "Full" : "Closed"}</span>}</div>
           </div>
         );
       })}

@@ -13,7 +13,7 @@ import { useUi } from "@/store/ui";
 import type { Appointment } from "@/types";
 
 /** Bookings in a table. The dashboard, the appointments page and patient profiles share it. */
-export function AppointmentsTable({ rows, pageSize, hidePatient, newestFirst, emptyTitle = "No appointments match" }: { rows: Appointment[]; pageSize?: number; hidePatient?: boolean; newestFirst?: boolean; emptyTitle?: string }) {
+export function AppointmentsTable({ rows, pageSize, hidePatient, newestFirst, order, emptyTitle = "No appointments match" }: { rows: Appointment[]; pageSize?: number; hidePatient?: boolean; newestFirst?: boolean; /** "booked" keeps the order given. */ order?: "soonest" | "booked"; emptyTitle?: string }) {
   const open = useUi((s) => s.open);
   const doctor = useLookup("doctors");
   const department = useLookup("departments");
@@ -48,7 +48,7 @@ export function AppointmentsTable({ rows, pageSize, hidePatient, newestFirst, em
 
   return (
     <RecordTable
-      label="Appointments" rows={rows} rowId={(a) => a.id} columns={columns} pageSize={pageSize} initialSort={{ id: "when", desc: newestFirst }}
+      label="Appointments" rows={rows} rowId={(a) => a.id} columns={columns} pageSize={pageSize} initialSort={order === "booked" ? undefined : { id: "when", desc: newestFirst }}
       onOpen={(a) => open({ kind: "view-appointment", id: a.id })}
       empty={<EmptyState icon="calendar" title={emptyTitle} description="Change the filters, or book a new appointment." action={<Button onClick={() => open({ kind: "new-appointment" })}>Book an appointment</Button>} />}
     />

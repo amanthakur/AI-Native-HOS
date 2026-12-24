@@ -1,11 +1,12 @@
 import type { CollectionName } from "@/types";
+import { useDb } from "@/store/db";
 import { financialYear, today } from "@/lib/utils/dates";
 
 const PREFIX: Record<CollectionName, () => string> = {
   branches: () => "BR-", departments: () => "DEP-", doctors: () => "DOC-", patients: () => "PT-",
   appointments: () => `HOS-${financialYear(today())}-`, agents: () => "AG-", activities: () => "ACT-", conversations: () => "CON-",
   workflows: () => "WF-", products: () => "PRD-", movements: () => "MOV-", suppliers: () => "SUP-", purchaseOrders: () => "PO-",
-  invoices: () => `INV-${today().slice(0, 4)}-`, services: () => "SRV-", staff: () => "STF-", tasks: () => "TSK-",
+  invoices: () => `${useDb.getState().settings.billing.prefix}-${today().slice(0, 4)}-`, services: () => "SRV-", staff: () => "STF-", tasks: () => "TSK-",
   integrations: () => "INT-", notifications: () => "NTF-", roles: () => "ROL-",
 };
 const WIDTH: Partial<Record<CollectionName, number>> = { appointments: 3, invoices: 4, staff: 3 };

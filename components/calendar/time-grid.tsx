@@ -8,7 +8,7 @@ import type { Appointment, Doctor, ISODate, Time } from "@/types";
 
 const FIRST = 9;
 const LAST = 19;
-const HOUR = 5.5; // rem
+const HOUR = 6.25; // rem
 const top = (minutes: number) => `${((minutes - FIRST * 60) / 60) * HOUR}rem`;
 const tall = (minutes: number) => `calc(${(minutes / 60) * HOUR}rem - 2px)`;
 

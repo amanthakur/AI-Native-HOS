@@ -50,7 +50,7 @@ export function ReceptionistPage() {
               <ul className="rows">
                 <li><span className="grid flex-1">Answer after hours<small className="quiet">When the front desk is closed</small></span><Switch aria-label="Answer after hours" checked={settings.ai.afterHours} onCheckedChange={(afterHours) => void saveSettings("ai", { ...settings.ai, afterHours })} /></li>
                 <li><span className="grid flex-1">Confirm bookings by itself<small className="quiet">Off, bookings wait as Pending</small></span><Switch aria-label="Confirm bookings by itself" checked={settings.appointments.autoConfirm} onCheckedChange={(autoConfirm) => void saveSettings("appointments", { ...settings.appointments, autoConfirm })} /></li>
-                <li><span className="flex-1">Languages</span><span className="text-ink-2">{settings.ai.languages.join(", ")}</span></li>
+                <li><span className="grid flex-1">Languages<small className="quiet">This demo answers in English and Hindi</small></span><span className="text-ink-2">{settings.ai.languages.join(", ")}</span></li>
               </ul>
             </Section>
             <Section title="When it calls a person">
@@ -80,7 +80,7 @@ function Greeting() {
   );
 }
 
-const STARTERS = ["I want to book an appointment with a cardiologist.", "My child needs a vaccination tomorrow", "Can I reschedule my visit?", "How much is a skin consultation?", "I have chest pain"];
+const STARTERS = ["I want to book an appointment with a cardiologist.", "My child needs a vaccination tomorrow", "Can I reschedule my visit?", "How much is a skin consultation?", "Mujhe dil ke doctor ko dikhana hai", "I have chest pain"];
 
 /** Chat as a patient. Bookings made here are real records in the demo: they show up in the calendar. */
 function TestPhone() {

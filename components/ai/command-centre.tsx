@@ -70,7 +70,7 @@ export function CommandCentre() {
           {handoffs.length ? (
             <ul className="rows">
               {handoffs.map((c) => (
-                <li key={c.id} className="flex-wrap sm:flex-nowrap">
+                <li key={c.id} className="flex-wrap">
                   <span className="min-w-0 flex-[1_1_10rem]"><Person name={c.name} detail={c.assignee ? `With ${c.assignee}` : "Not assigned"} /></span>
                   <Tag tone={/chest|emergency|crisis/i.test(c.handoffReason ?? "") ? "danger" : "warning"}>{c.handoffReason}</Tag>
                   <Button size="sm" onClick={() => router.push(`/conversations?id=${c.id}`)}>Open chat</Button>
@@ -83,7 +83,7 @@ export function CommandCentre() {
           <ul className="grid list-none gap-3 m-0 p-0">
             {[...agents].sort((a, b) => b.completed - a.completed).map((a) => (
               <li key={a.id} className="flex items-center gap-3">
-                <span className="w-48 shrink-0 truncate">{a.name}</span>
+                <span className="min-w-0 flex-1 truncate sm:w-48 sm:flex-none">{a.name}</span>
                 <span className="hidden h-2 flex-1 overflow-hidden rounded-full bg-sunken sm:block" aria-hidden="true"><span className="block h-full rounded-full bg-[var(--nv-chart-1)]" style={{ width: `${successRate(a)}%` }} /></span>
                 <span className="num ml-auto w-24 text-end">{successRate(a)}% <span className="quiet">of {a.completed + a.failed}</span></span>
               </li>

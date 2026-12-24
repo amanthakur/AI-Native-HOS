@@ -71,6 +71,8 @@ const REASONS = ["Patient asked to cancel", "Doctor is not available", "Booked b
 
 export function CancelDialog({ appointment, onClose }: { appointment: Appointment; onClose: () => void }) {
   const doctor = useLookup("doctors")(appointment.doctorId);
+  const { cancelHours } = useSettings().appointments;
+  const [late] = useState(() => { const hours = (new Date(`${appointment.date}T${appointment.time}`).getTime() - Date.now()) / 36e5; return hours > 0 && hours < cancelHours; });
   const [reason, setReason] = useState(REASONS[0]);
   const [note, setNote] = useState("");
   const save = async () => {
@@ -83,6 +85,7 @@ export function CancelDialog({ appointment, onClose }: { appointment: Appointmen
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent size="sm" appearance="danger" title="Cancel this appointment?" description={`${appointment.patientName}, ${fmtWeekday(appointment.date)} at ${fmtTime(appointment.time)} with ${doctor?.name}.`}>
         <div className="form">
+          {late && <SectionMessage tone="warning" title="Late cancellation">{`It starts in less than ${cancelHours} hours, the limit in your settings.`}</SectionMessage>}
           <Field label="Reason">
             <Select value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map((r) => <option key={r}>{r}</option>)}</Select>
           </Field>

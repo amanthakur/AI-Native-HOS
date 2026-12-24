@@ -19,6 +19,7 @@ type Values = z.input<typeof appointmentSchema>;
 
 export function AppointmentForm({ appointment, defaults, onClose }: { appointment?: Appointment; defaults?: AppointmentDefaults; onClose: () => void }) {
   const open = useUi((s) => s.open);
+  const { allowOnline } = useSettings().appointments;
   const patient = useLookup("patients")(defaults?.patientId);
   const doctor = useLookup("doctors")(defaults?.doctorId);
   const start = appointment
@@ -55,7 +56,7 @@ export function AppointmentForm({ appointment, defaults, onClose }: { appointmen
         <NumberInput name="age" label="Age" />
         <SelectField name="gender" label="Gender" placeholder="Choose" options={["Female", "Male", "Other"]} />
         <VisitFields ignoreId={appointment?.id} />
-        <SelectField name="type" label="Appointment type" options={["In-person", "Online"]} />
+        <SelectField name="type" label="Appointment type" options={allowOnline || appointment?.type === "Online" ? ["In-person", "Online"] : ["In-person"]} description={allowOnline ? undefined : "Online visits are off in settings."} />
         <SelectField name="source" label="Booking source" options={["Reception", "WhatsApp", "Website", "AI Agent"]} />
         <SelectField name="status" label="Status" options={appointment ? ["Pending", "Confirmed", "Checked in", "Completed", "Cancelled", "No-show"] : ["Confirmed", "Pending"]} />
         <AreaField name="reason" label="Reason for visit" wide />

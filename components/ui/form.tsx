@@ -172,12 +172,13 @@ export function SwitchField({ name, ...rest }: Base) {
 }
 
 /** Several choices as chips, like working days. */
-export function ChipsField({ name, options, label, wide }: Base & { options: readonly { value: string; label: string }[] }) {
+export function ChipsField({ name, options, label, wide, description }: Base & { options: readonly { value: string; label: string }[] }) {
   const { field, error } = useField(name);
   return (
     <div className={`grid gap-1.5 ${wide ? "wide" : ""}`}>
       <span className="font-medium" aria-hidden="true">{label}</span>
       <ChipGroup label={label} multiple options={[...options]} value={field.value ?? []} onValueChange={(v) => field.onChange([...v].sort())} />
+      {description && <p className="quiet m-0">{description}</p>}
       {error && <p className="m-0 text-sm text-danger" role="alert">{error}</p>}
     </div>
   );

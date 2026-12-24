@@ -115,6 +115,12 @@ button.slot:hover {
     display: none;
   }
 }
+/* A slot is too thin for a finger. On touch, the button at the end of the row books instead. */
+@media (pointer: coarse) {
+  .board button.slot {
+    pointer-events: none;
+  }
+}
 /* Slot picker in forms. */
 .times {
   display: grid;

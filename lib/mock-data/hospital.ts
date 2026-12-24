@@ -126,6 +126,6 @@ export const settings: Settings = {
     lowStock: { app: true, email: true, whatsapp: false }, expiry: { app: true, email: false, whatsapp: false }, overdue: { app: true, email: true, whatsapp: false },
   },
   whatsapp: { status: "Configuration required", displayName: "Aarohan Hospitals", phone: "+91 90000 10000", businessId: "", phoneNumberId: "", webhookVerified: false, reminders: true },
-  ai: { greeting: "Namaste, this is the AI receptionist at Aarohan Hospitals. I can book, move or cancel an appointment. How can I help?", languages: ["English", "Hindi", "Marathi"], tone: "Friendly", handoffAfter: 2, afterHours: true, discloseAi: true },
+  ai: { greeting: "Namaste, this is the AI receptionist at Aarohan Hospitals. I can book, move or cancel an appointment. How can I help?", languages: ["English", "Hindi", "Marathi"], tone: "Friendly", handoffAfter: 2, afterHours: true },
   billing: { prefix: "INV", dueDays: 7, methods: ["UPI", "Cash", "Card", "Bank transfer"], upiId: "demo@upi.example", footer: "Demo invoice. Not a tax document." },
 };

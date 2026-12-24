@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseDate, parseTime, respond, type ReceptionistContext } from "@/lib/ai/receptionist";
+import { deskIsOpen } from "@/lib/hours";
 import { createDataset } from "@/lib/mock-data";
 import { addDays, today } from "@/lib/utils/dates";
 import type { BookingMemory } from "@/types";
@@ -41,6 +42,32 @@ describe("AI Receptionist", () => {
     const offer = respond("day after tomorrow", ask.memory, ctx);
     expect(offer.memory.doctorId).toBe(a.doctorId);
     expect(respond("first one", offer.memory, ctx).action?.kind).toBe("reschedule");
+  });
+  it("books in Hindi, in either script, and stays in Hindi", () => {
+    for (const first of ["Mujhe dil ke doctor ko dikhana hai", "मुझे दिल के डॉक्टर को दिखाना है"]) {
+      const one = respond(first, idle, guest);
+      expect(one.text).toBe("Zaroor. Appointment aaj chahiye ya kal?");
+      const two = respond("kal subah", one.memory, guest);
+      expect(two.text).toMatch(/^Dr\. Sharma .*Kaunsa slot chahiye\?$/);
+      const three = respond("10 AM", two.memory, guest);
+      expect(three.action?.kind).toBe("book");
+      expect(typeof three.text === "function" && three.text("X")).toMatch(/confirm ho gaya/);
+    }
+  });
+  it("answers in English when Hindi is switched off", () => {
+    const ctx = { ...guest, settings: { ...guest.settings, ai: { ...guest.settings.ai, languages: ["English"] } } };
+    expect(respond("Mujhe dil ke doctor ko dikhana hai", idle, ctx).text).toMatch(/^Certainly/);
+  });
+  it.each(["papa ke seene mein dard hai", "सीने में दर्द है", "woh behosh hai"])("treats “%s” as an emergency", (q) => {
+    const r = respond(q, idle, guest);
+    expect(r.action?.kind).toBe("handoff");
+    expect(r.text).toMatch(/112/);
+  });
+  it("knows when the front desk is open", () => {
+    const { hours } = guest.settings;
+    expect(deskIsOpen(hours, new Date("2026-12-28T10:00:00"))).toBe(true);
+    expect(deskIsOpen(hours, new Date("2026-12-28T23:30:00"))).toBe(false);
+    expect(deskIsOpen(hours, new Date("2026-12-27T15:00:00"))).toBe(false);
   });
   it("gives up after a few misses", () => {
     let memory = idle;

@@ -37,7 +37,7 @@ export function AgentCard({ agent: a }: { agent: Agent }) {
         {a.issue && a.enabled && <p className="m-0 flex gap-2 text-sm text-warning"><Icon name="alert" className="mt-0.5 shrink-0" />{a.issue}</p>}
       </div>
       <div className="flex items-end justify-between gap-3 border-t border-line pt-3">
-        <dl className="m-0 flex gap-5">
+        <dl className="m-0 flex flex-wrap gap-x-5 gap-y-2">
           {[["Done today", num(a.completed)], ["Success", `${successRate(a)}%`], ["Last active", <RelativeTime key="t" date={a.lastActivityAt} locale="en-IN" />]].map(([label, value], i) => (
             <div key={i}><dt className="quiet">{label}</dt><dd className="num m-0 font-medium">{value}</dd></div>
           ))}

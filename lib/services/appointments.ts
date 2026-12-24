@@ -2,7 +2,9 @@ import type { Appointment, Gender, ISODate, Time } from "@/types";
 import { api } from "@/lib/api";
 import { holdsSlot, slotProblem } from "@/lib/scheduling";
 import { today } from "@/lib/utils/dates";
+import { fmtTime, fmtWeekday } from "@/lib/utils/format";
 import { useDb } from "@/store/db";
+import { notify } from "./notify";
 
 export type BookingInput = {
   patientId?: string;
@@ -42,9 +44,11 @@ export async function bookAppointment(input: BookingInput): Promise<Appointment>
       branchId: doctor.branchId, registeredOn: today(), registeredVia: input.source === "WhatsApp" || input.source === "AI Agent" ? "WhatsApp" : input.source === "Website" ? "Website" : "Reception",
       emergencyContact: { name: "", relation: "", phone: "" }, conditions: [], allergies: [], medications: [], documents: [],
     }));
-  return api.appointments.create({
+  const saved = await api.appointments.create({
     ...input, patientId: patient.id, departmentId: doctor.departmentId, branchId: doctor.branchId, duration: doctor.slotMinutes, createdAt: new Date().toISOString(),
   });
+  notify("newBooking", { title: `New booking: ${saved.patientName}`, body: `${doctor.name}, ${fmtWeekday(saved.date)} at ${fmtTime(saved.time)}.`, tone: "info", href: "/appointments" });
+  return saved;
 }
 
 /** Saves an edit. Checks the slot when the doctor or time changed, or when a cancelled visit comes back. */
@@ -64,4 +68,8 @@ export async function rescheduleAppointment(id: string, doctorId: string, date: 
   await api.appointments.update(id, { doctorId, date, time, departmentId: doctor.departmentId, branchId: doctor.branchId, duration: doctor.slotMinutes, status: "Confirmed" });
 }
 
-export const cancelAppointment = (id: string, cancelReason: string) => api.appointments.update(id, { status: "Cancelled", cancelReason });
+export async function cancelAppointment(id: string, cancelReason: string) {
+  const a = useDb.getState().appointments.find((x) => x.id === id);
+  await api.appointments.update(id, { status: "Cancelled", cancelReason });
+  if (a) notify("cancelled", { title: `Cancelled: ${a.patientName}`, body: `${fmtWeekday(a.date)} at ${fmtTime(a.time)} is free again.`, tone: "neutral", href: "/appointments" });
+}

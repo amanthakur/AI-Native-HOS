@@ -3,7 +3,8 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Avatar, Button, ChipGroup, CounterLabel, Drawer, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, EmptyState, Icon, SearchField, SectionMessage, SegmentedControl, Textarea, toast } from "neev";
-import { Facts, Section } from "@/components/ui/layout";
+import { PatientCard } from "@/components/patients/patient-card";
+import { Section } from "@/components/ui/layout";
 import { StatusBadge } from "@/components/ui/status";
 import { matches } from "@/components/ui/toolbar";
 import { useBranchList, useList, useLookup } from "@/hooks/use-data";
@@ -63,7 +64,7 @@ export function ConversationsPage() {
       </section>
       {current ? <Chat key={current.id} conversation={current} onBack={() => pick(null)} onDetails={() => setDetails(true)} /> : <div className="chat place-content-center"><EmptyState icon="chat" title="No conversations at this branch" /></div>}
       {current && <aside className="inbox__side" aria-label="Patient details"><Details conversation={current} /></aside>}
-      {current && <Drawer open={details} onOpenChange={setDetails} title={current.name}><Details conversation={current} bare /></Drawer>}
+      {current && <Drawer open={details} onOpenChange={setDetails} title={current.name}><Details conversation={current} /></Drawer>}
     </div>
   );
 }
@@ -143,20 +144,14 @@ function Composer({ conversation: c, onPatient }: { conversation: Conversation; 
   );
 }
 
-function Details({ conversation: c, bare }: { conversation: Conversation; bare?: boolean }) {
-  const router = useRouter();
+function Details({ conversation: c }: { conversation: Conversation }) {
   const open = useUi((s) => s.open);
   const patient = useLookup("patients")(c.patientId);
-  const branch = useLookup("branches")(c.branchId);
   const doctor = useLookup("doctors");
   const visit = useLookup("appointments")(c.appointmentId);
   return (
     <div className="grid gap-6">
-      {!bare && <div className="grid justify-items-center gap-1 text-center"><Avatar name={c.name} size="xl" decorative /><strong className="mt-1 font-medium">{c.name}</strong><span className="quiet num">{c.phone}</span></div>}
-      <div className="flex justify-center gap-2">
-        {patient && <Button size="sm" onClick={() => router.push(`/patients/profile?id=${patient.id}`)}>Open profile</Button>}
-        <Button size="sm" icon="plus" onClick={() => open({ kind: "new-appointment", defaults: { patientId: c.patientId } })}>Book visit</Button>
-      </div>
+      {patient ? <PatientCard patient={patient} /> : <p className="quiet m-0">{c.phone} is not a registered patient.</p>}
       {c.handoffReason && c.status === "Human handoff" && <SectionMessage tone="warning" title="Needs a person">{c.handoffReason}</SectionMessage>}
       <Section title="Appointment">
         {visit ? (
@@ -167,7 +162,6 @@ function Details({ conversation: c, bare }: { conversation: Conversation; bare?:
           </button>
         ) : <p className="quiet m-0">No linked appointment.</p>}
       </Section>
-      <Section title="Patient"><Facts items={[["Age and gender", patient && `${patient.age}, ${patient.gender}`], ["Branch", branch?.name], ["Handled by", c.handler === "ai" ? "AI Receptionist" : c.assignee ?? "Not assigned"]]} /></Section>
     </div>
   );
 }

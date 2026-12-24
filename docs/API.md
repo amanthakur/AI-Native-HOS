@@ -48,9 +48,12 @@ The demo decides these in the browser. A real server has to decide them again, b
   `RecordTable` and the hooks, before the patient list grows past a few thousand.
 - **Charts.** Serve `DailyStat` rows from `/analytics/daily`, and use them in `useHistory` in `hooks/use-data.ts`.
 - **AI Receptionist.** Replace `respond` in `lib/ai/receptionist.ts` with a server route that returns the same `Reply`.
+  What it says is in `lib/ai/phrases.ts`.
   Keep the emergency and medical-advice checks in code, ahead of the model. Keep the model key on the server.
 - **WhatsApp.** Receive messages at `/webhooks/whatsapp` and check their signature. Push new messages to the inbox over
   a WebSocket or server-sent events, and write them with `useDb.setState`.
+- **Notifications.** `lib/services/notify.ts` fills the bell and follows the "In the app" column in settings. The email
+  and WhatsApp columns are saved, but need a server to send anything.
 - **Payments.** `recordPayment` in `lib/services/operations.ts` only records a payment. Create payment links on the
   server and update the invoice from the gateway's webhook.
 - **Sign-in.** `components/layout/login-form.tsx` opens the dashboard without a check. `ME` in `store/ui.ts` stands in

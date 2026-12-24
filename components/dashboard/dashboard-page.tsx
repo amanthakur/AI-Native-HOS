@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ActivityFeed, BarChart, Button, Checkbox, EmptyState, LineChart, RelativeTime, SectionMessage, toast } from "neev";
+import { ActivityFeed, BarChart, Button, Checkbox, EmptyState, LineChart, RelativeTime, SectionMessage, SegmentedControl, toast } from "neev";
 import { AppointmentsTable } from "@/components/appointments/appointments-table";
 import { Kpis, Page, Person, Section, type Kpi } from "@/components/ui/layout";
 import { usePeriod } from "@/components/ui/period";
@@ -55,7 +55,7 @@ export function DashboardPage() {
           { label: "Pending", value: num(sum(now, "pending")), note: "Waiting for confirmation" },
           { label: "Cancelled", value: num(sum(now, "cancelled")), ...diff("cancelled", false) },
           { label: "Registered patients", value: num(patients.length), note: `${patients.filter((p) => p.registeredOn >= range.from && p.registeredOn <= range.to).length} new ${when}` },
-          { label: "Doctors with free slots", value: `${available} of ${doctors.length}`, note: "For the rest of today" },
+          { label: "Available doctors", value: `${available} of ${doctors.length}`, note: "With free slots today" },
           { label: `Revenue ${when}`, value: inr(sum(now, "revenue")), ...diff("revenue", true, true) },
           { label: "Booked by AI", value: num(sum(now, "aiBooked")), note: `${pct(sum(now, "aiBooked"), booked)} of bookings` },
         ]} />
@@ -70,9 +70,7 @@ export function DashboardPage() {
         <ByDepartment days={now} when={when} />
       </div>
 
-      <Section title="Next appointments" action={<Link className="text-sm text-accent hover:underline" href="/appointments">See all</Link>}>
-        <NextVisits />
-      </Section>
+      <Visits />
 
       <div className="grid gap-8 lg:grid-cols-2 xl:grid-cols-3">
         <Tasks />
@@ -135,9 +133,19 @@ function WeeklyVisits({ days }: { days: DayTotals[] }) {
   );
 }
 
-function NextVisits() {
-  const rows = useBranchList("appointments").filter((a) => a.date >= today() && a.status !== "Cancelled" && a.status !== "Completed" && a.status !== "No-show");
-  return <AppointmentsTable rows={rows} pageSize={6} emptyTitle="Nothing booked from today" />;
+function Visits() {
+  const all = useBranchList("appointments");
+  const [view, setView] = useState("next");
+  const next = all.filter((a) => a.date >= today() && a.status !== "Cancelled" && a.status !== "Completed" && a.status !== "No-show");
+  const recent = [...all].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 12);
+  return (
+    <Section
+      title="Appointments"
+      action={<span className="flex flex-wrap items-center gap-x-4 gap-y-2"><SegmentedControl size="sm" label="Which appointments" value={view} onValueChange={setView} options={[{ value: "next", label: "Next" }, { value: "recent", label: "Recently booked" }]} /><Link className="text-sm text-accent hover:underline" href="/appointments">See all</Link></span>}
+    >
+      <AppointmentsTable key={view} rows={view === "next" ? next : recent} order={view === "recent" ? "booked" : "soonest"} pageSize={6} emptyTitle="Nothing booked from today" />
+    </Section>
+  );
 }
 
 function Tasks() {

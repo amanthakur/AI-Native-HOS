@@ -277,3 +277,14 @@
     display: none !important;
   }
 }
+/* Small controls keep their look on touch screens, but answer to a finger-sized area around them. */
+@media (pointer: coarse) {
+  :is(.kpi__label button, .kpi__note a, .sec__head a, article h2 a, .panel > a, .nv-switch, .records__open) {
+    position: relative;
+  }
+  :is(.kpi__label button, .kpi__note a, .sec__head a, article h2 a, .panel > a, .nv-switch, .records__open)::after {
+    position: absolute;
+    inset: -0.75rem -0.375rem;
+    content: "";
+  }
+}

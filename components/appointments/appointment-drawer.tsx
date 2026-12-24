@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Button, Drawer, SectionMessage, toast, type IconSource } from "neev";
 import { Facts, Person, Section } from "@/components/ui/layout";
 import { StatusBadge } from "@/components/ui/status";
-import { useList, useLookup } from "@/hooks/use-data";
+import { useList, useLookup, useSettings } from "@/hooks/use-data";
 import { api } from "@/lib/api";
 import { fmtDateTime, fmtTime, fmtWeekday, inr } from "@/lib/utils/format";
 import { useUi } from "@/store/ui";
@@ -24,6 +24,8 @@ export function AppointmentDrawer({ appointment: a, onClose }: { appointment: Ap
   const department = useLookup("departments")(a.departmentId);
   const branch = useLookup("branches")(a.branchId);
   const chat = useList("conversations").find((c) => c.appointmentId === a.id || c.patientId === a.patientId);
+  const settings = useSettings();
+  const reminder = settings.whatsapp.reminders ? `${settings.appointments.reminderHours} hours before${settings.whatsapp.status === "Connected" ? "" : ", once WhatsApp is set up"}` : "Off in settings";
   const active = a.status === "Pending" || a.status === "Confirmed";
   const go = (href: string) => { onClose(); router.push(href); };
 
@@ -56,7 +58,7 @@ export function AppointmentDrawer({ appointment: a, onClose }: { appointment: Ap
         {a.cancelReason && a.status === "Cancelled" && <SectionMessage tone="info" title="Why it was cancelled">{a.cancelReason}</SectionMessage>}
         <Facts items={[
           ["Doctor", doctor?.name], ["Department", department?.name], ["Branch", branch?.name], ["Type", a.type], ["Consultation fee", doctor && inr(doctor.fee)],
-          ["Booked through", a.source], ["Booked on", fmtDateTime(a.createdAt)], ["Reason for visit", a.reason],
+          ["Booked through", a.source], ["Booked on", fmtDateTime(a.createdAt)], ["Reason for visit", a.reason], ...(active ? [["Reminder", reminder] as [string, string]] : []),
         ]} />
         <Section title="Related">
           <div className="flex flex-wrap gap-2">

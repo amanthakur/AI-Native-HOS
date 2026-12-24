@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { toast } from "neev";
 import { ChipsField, FormDialog, FormGrid, NumberInput, PhoneField, SelectField, TextField, TimeField, toOptions } from "@/components/ui/form";
-import { useList } from "@/hooks/use-data";
+import { useList, useSettings } from "@/hooks/use-data";
 import { api } from "@/lib/api";
 import { DAYS_SHORT } from "@/lib/utils/dates";
 import { doctorSchema } from "@/lib/validations";
@@ -23,17 +23,18 @@ export const HoursFields = () => (
     <SelectField name="slotMinutes" label="Appointment length" options={SLOT_OPTIONS} />
   </>
 );
-export const hoursOf = (d?: Doctor) => ({ workingDays: (d?.workingDays ?? [1, 2, 3, 4, 5, 6]).map(String), start: d?.start ?? "10:00", end: d?.end ?? "17:00", breakStart: d?.breakStart ?? "13:00", breakEnd: d?.breakEnd ?? "14:00", slotMinutes: String(d?.slotMinutes ?? 20) });
+export const hoursOf = (d?: Doctor, slotMinutes = 20) => ({ workingDays: (d?.workingDays ?? [1, 2, 3, 4, 5, 6]).map(String), start: d?.start ?? "10:00", end: d?.end ?? "17:00", breakStart: d?.breakStart ?? "13:00", breakEnd: d?.breakEnd ?? "14:00", slotMinutes: String(d?.slotMinutes ?? slotMinutes) });
 
 export function DoctorForm({ doctor: d, onClose }: { doctor?: Doctor; onClose: () => void }) {
   const router = useRouter();
+  const { slotMinutes } = useSettings().appointments;
   const [departments, branches] = [useList("departments"), useList("branches")];
   return (
     <FormDialog
       open onClose={onClose} title={d ? `Edit ${d.name}` : "Add a doctor"} schema={doctorSchema} submitLabel={d ? "Save changes" : "Add doctor"}
       defaults={{
         name: d?.name ?? "Dr. ", gender: d?.gender as Doctor["gender"], specialization: d?.specialization ?? "", departmentId: d?.departmentId ?? "", branchId: d?.branchId ?? "", qualification: d?.qualification ?? "",
-        experience: d?.experience as number, fee: d?.fee as number, phone: d?.phone ?? "", email: d?.email ?? "", status: d?.status ?? "Available", ...hoursOf(d),
+        experience: d?.experience as number, fee: d?.fee as number, phone: d?.phone ?? "", email: d?.email ?? "", status: d?.status ?? "Available", ...hoursOf(d, slotMinutes),
       }}
       onSubmit={async (v) => {
         const values = { ...v, workingDays: v.workingDays.map(Number), slotMinutes: Number(v.slotMinutes) };

@@ -38,6 +38,7 @@ export function InvoiceDrawer({ invoice: i, onClose }: { invoice: Invoice; onClo
           <Section title="Payments">
             {i.payments.length ? <ul className="rows">{i.payments.map((p) => <li key={p.id}><span className="grid flex-1">{p.method}<small className="quiet">{fmtDateTime(p.at)}{p.reference ? `, ref ${p.reference}` : ""}</small></span><span className="num">{inr(p.amount)}</span></li>)}</ul> : <p className="quiet m-0">No payment yet.</p>}
           </Section>
+          {due > 0 && settings.billing.upiId && settings.billing.methods.includes("UPI") && <p className="m-0">Pay by UPI to <span className="font-medium">{settings.billing.upiId}</span> <span className="quiet">(demo, do not pay)</span></p>}
           <p className="quiet m-0">{settings.billing.footer}</p>
         </div>
       </Drawer>

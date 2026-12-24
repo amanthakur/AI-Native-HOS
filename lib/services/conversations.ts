@@ -1,9 +1,12 @@
 import type { ActivityAction, Conversation, Message } from "@/types";
-import { respond, type ReceptionistAction } from "@/lib/ai/receptionist";
+import { phrases } from "@/lib/ai/phrases";
+import { isUrgent, respond, type ReceptionistAction } from "@/lib/ai/receptionist";
 import { api } from "@/lib/api";
 import { fmtTime, fmtWeekday } from "@/lib/utils/format";
 import { useDb } from "@/store/db";
 import { ME } from "@/store/ui";
+import { deskIsOpen } from "@/lib/hours";
+import { notify } from "./notify";
 import { bookAppointment, cancelAppointment, rescheduleAppointment } from "./appointments";
 
 const get = (id: string) => useDb.getState().conversations.find((c) => c.id === id)!;
@@ -34,9 +37,17 @@ export async function patientSays(id: string, text: string) {
   const { agents, doctors, departments, appointments, branches, settings } = useDb.getState();
   const agent = agents.find((a) => a.id === "AG-1");
   if (get(id).handler !== "ai" || !agent?.enabled) return;
+  // Emergencies are always answered. Everything else can wait for the desk, if the hospital prefers that.
+  if (!settings.ai.afterHours && !deskIsOpen(settings.hours) && !isUrgent(text)) {
+    await push(id, [message({ from: "system", text: "Outside working hours. This chat is waiting for the front desk." })], { status: "Pending" });
+    return;
+  }
 
   await pause(900);
-  const reply = respond(text, get(id).memory ?? { step: "idle" }, { doctors, departments, appointments, branches, settings, patient: { id: c.patientId, phone: c.phone, branchId: c.branchId } });
+  let reply = respond(text, get(id).memory ?? { step: "idle" }, { doctors, departments, appointments, branches, settings, patient: { id: c.patientId, phone: c.phone, branchId: c.branchId } });
+  // With the Appointment Agent paused, nothing may change the calendar. A person finishes the booking.
+  if (reply.action && reply.action.kind !== "handoff" && !agents.find((a) => a.id === "AG-2")?.enabled)
+    reply = { ...reply, text: phrases(reply.memory.lang ?? "en", settings.ai.tone).person, action: { kind: "handoff", reason: "Appointment Agent is paused" } };
   // Someone may have taken over while it was thinking.
   if (get(id).handler !== "ai") return;
 
@@ -44,7 +55,7 @@ export async function patientSays(id: string, text: string) {
   try {
     done = reply.action && (await perform(reply.action, get(id)));
   } catch {
-    await push(id, [message({ from: "ai", text: "That slot was just taken. Would you like another time?", status: "read" })], { memory: { step: "idle" } });
+    await push(id, [message({ from: "ai", text: phrases(reply.memory.lang ?? "en", settings.ai.tone).taken, status: "read" })], { memory: { step: "idle" } });
     return;
   }
   const body = typeof reply.text === "function" ? reply.text(done?.reference ?? "") : reply.text;
@@ -64,9 +75,12 @@ export async function patientSays(id: string, text: string) {
 }
 
 async function perform(action: ReceptionistAction, c: Conversation): Promise<{ reference?: string; title: string; result: string; actions: ActivityAction[] }> {
-  const { doctors, patients, appointments, settings } = useDb.getState();
-  if (action.kind === "handoff")
+  const { doctors, patients, appointments, settings, agents } = useDb.getState();
+  const asks = agents.some((a) => (a.id === "AG-1" || a.id === "AG-2") && a.requireApproval);
+  if (action.kind === "handoff") {
+    notify("handoff", { title: "A patient needs a person", body: `${c.name}: ${action.reason.toLowerCase()}.`, tone: "danger", href: `/conversations?id=${c.id}` });
     return { title: `Handed ${c.name} to the front desk`, result: "The conversation is with the front desk.", actions: [{ label: "Stopped automatic replies", ok: true }, { label: "Alerted the front desk", detail: action.reason, ok: true }] };
+  }
   if (action.kind === "cancel") {
     await cancelAppointment(action.appointmentId, "Cancelled by the patient on WhatsApp");
     return { reference: action.appointmentId, title: `Cancelled ${action.appointmentId} for ${c.name}`, result: "The slot is open for other patients.", actions: [{ label: "Asked the patient to confirm", ok: true }, { label: "Cancelled the visit and freed the slot", ok: true }] };
@@ -80,7 +94,7 @@ async function perform(action: ReceptionistAction, c: Conversation): Promise<{ r
   const p = patients.find((x) => x.id === c.patientId) ?? appointments.find((x) => x.phone === c.phone);
   const a = await bookAppointment({
     patientId: c.patientId, patientName: c.name, phone: c.phone, age: p?.age ?? 30, gender: p?.gender ?? "Other", doctorId: action.doctorId, date: action.date, time: action.time,
-    type: "In-person", reason: "Booked on WhatsApp", source: "AI Agent", status: settings.appointments.autoConfirm ? "Confirmed" : "Pending",
+    type: "In-person", reason: "Booked on WhatsApp", source: "AI Agent", status: settings.appointments.autoConfirm && !asks ? "Confirmed" : "Pending",
   });
   return { reference: a.id, title: `Booked ${c.name} with ${doctor.name}`, result: `Appointment ${a.id} created for ${when}.`, actions: [{ label: "Checked free slots", ok: true }, { label: "Reserved the slot", detail: `${doctor.name}, ${when}`, ok: true }, { label: "Sent the booking reference", detail: a.id, ok: true }] };
 }
