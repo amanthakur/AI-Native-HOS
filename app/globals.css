@@ -1,0 +1,36 @@
+@layer theme, base, neev, components, utilities;
+@import "tailwindcss";
+@import "neev/styles.css";
+@import "../styles/theme.css";
+@import "../styles/shell.css";
+@import "../styles/content.css";
+@import "../styles/schedule.css";
+@import "../styles/inbox.css";
+
+/* Neev's tokens as Tailwind utilities: text-ink-2, bg-sunken, border-line, rounded-lg… */
+@theme inline {
+  --color-ink: var(--nv-ink);
+  --color-ink-2: var(--nv-ink-2);
+  --color-ink-3: var(--nv-ink-3);
+  --color-page: var(--nv-bg);
+  --color-surface: var(--nv-surface);
+  --color-sunken: var(--nv-surface-sunken);
+  --color-line: var(--nv-line);
+  --color-line-strong: var(--nv-line-strong);
+  --color-accent: var(--nv-accent);
+  --color-accent-soft: var(--nv-accent-soft);
+  --color-danger: var(--nv-danger);
+  --color-danger-soft: var(--nv-danger-soft);
+  --color-warning: var(--nv-warning);
+  --color-warning-soft: var(--nv-warning-soft);
+  --color-success: var(--nv-success);
+  --font-sans: var(--nv-font-sans);
+  --font-mono: var(--nv-font-mono);
+  --text-xs: var(--nv-text-xs);
+  --text-sm: var(--nv-text-sm);
+  --text-base: var(--nv-text-md);
+  --text-lg: var(--nv-text-lg);
+  --radius-sm: var(--nv-radius-sm);
+  --radius-md: var(--nv-radius-md);
+  --radius-lg: var(--nv-radius-lg);
+}

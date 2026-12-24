@@ -1,0 +1,66 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ComponentType } from "react";
+import { SectionMessage, toast, useConfirm } from "neev";
+import { SETTINGS_PAGES } from "@/components/layout/nav";
+import { Page } from "@/components/ui/layout";
+import { resetDemo } from "@/store/db";
+import { AiSettings, AppointmentSettings, BillingSettings, HospitalSettings, HoursSettings, NotificationSettings } from "./sections";
+import { BranchSettings } from "./branches";
+import { DepartmentSettings } from "./departments";
+import { IntegrationSettings } from "./integrations";
+import { RoleSettings } from "./roles";
+import { WhatsAppSettings } from "./whatsapp";
+
+const SECTIONS: Record<string, { description: string; view: ComponentType }> = {
+  hospital: { description: "The name and contact details on invoices and messages.", view: HospitalSettings },
+  branches: { description: "Each branch, its hours and who runs it.", view: BranchSettings },
+  departments: { description: "Default fees, heads and which departments take bookings.", view: DepartmentSettings },
+  appointments: { description: "Rules the front desk and the AI Receptionist both follow.", view: AppointmentSettings },
+  hours: { description: "When the front desk is open. Outside these hours the AI answers alone.", view: HoursSettings },
+  notifications: { description: "What reaches you, and where.", view: NotificationSettings },
+  roles: { description: "What each role can see and change.", view: RoleSettings },
+  whatsapp: { description: "Connect a WhatsApp Business number.", view: WhatsAppSettings },
+  ai: { description: "How the agents speak, and when they call a person.", view: AiSettings },
+  billing: { description: "Invoice numbers, payment methods and due dates.", view: BillingSettings },
+  integrations: { description: "Other systems this hospital uses.", view: IntegrationSettings },
+};
+
+export function SettingsPage({ section }: { section: string }) {
+  const pathname = usePathname();
+  const page = SETTINGS_PAGES.find((p) => p.id === section)!;
+  const { description, view: View } = SECTIONS[section];
+  return (
+    <Page title={page.label} description={description}>
+      <div className="grid items-start gap-8 lg:grid-cols-[12.5rem_minmax(0,1fr)]">
+        <div className="grid gap-6 lg:sticky lg:top-20">
+          <nav aria-label="Settings" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:grid">
+            {SETTINGS_PAGES.map((p) => {
+              const here = p.id === section || (p.id === "hospital" && pathname.replace(/\/$/, "") === "/settings");
+              return <Link key={p.id} href={`/settings/${p.id}`} aria-current={here ? "page" : undefined} className={`rounded-md px-3 py-1.5 whitespace-nowrap no-underline hover:bg-[var(--nv-hover)] ${here ? "bg-[var(--nv-selected)] font-medium text-ink" : "text-ink-2"}`}>{p.label}</Link>;
+            })}
+          </nav>
+        </div>
+        <div className="grid min-w-0 gap-8">
+          <View />
+          {section === "hospital" && <DemoData />}
+        </div>
+      </div>
+    </Page>
+  );
+}
+
+function DemoData() {
+  const [confirm, dialog] = useConfirm();
+  return (
+    <>
+      <SectionMessage tone="info" title="Demo data" actions={[{ label: "Reset demo data", onClick: async () => { if (await confirm({ title: "Reset all demo data?", description: "Everything you added or changed in this browser is replaced with the sample records.", confirmLabel: "Reset data", tone: "danger" })) { resetDemo(); toast.success("Demo data reset"); } } }]}>
+        Every record is made up and saved only in this browser.
+      </SectionMessage>
+      {dialog}
+    </>
+  );
+}
+

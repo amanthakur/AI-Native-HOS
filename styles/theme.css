@@ -1,0 +1,38 @@
+/* Hospital OS on Neev. Only tokens change here: the accent becomes teal, large corners become 14px, and
+   the chart colours start from the accent. Contrast and colour-blind separation were checked for each. */
+:root {
+  --nv-accent: #00687a; /* cyan 700, 6.4:1 on white */
+  --nv-accent-soft: #e6f5f9;
+  --nv-primary: #00687a;
+  --nv-primary-hover: #005d6d;
+  --nv-primary-container: #d5f1f8;
+  --nv-on-primary-container: #00414d;
+  --nv-radius-lg: 14px;
+  --nv-radius-xl: 14px;
+  --nv-chart-1: #008ba3;
+  --nv-chart-2: #bf5c00;
+  --nv-chart-3: #5866d3;
+  --nv-chart-4: #638e00;
+  --nv-chart-5: #c95290;
+}
+.dark {
+  --nv-accent: #77d0e6; /* cyan 300 */
+  --nv-accent-ink: #00171d;
+  --nv-accent-soft: #11303a;
+  --nv-primary: #77d0e6;
+  --nv-on-primary: #00171d;
+  --nv-primary-hover: #92daec;
+  --nv-primary-container: #004957;
+  --nv-on-primary-container: #d5f1f8;
+  --nv-chart-1: #0098b1;
+  --nv-chart-2: #d06500;
+  --nv-chart-3: #6b7ceb;
+  --nv-chart-4: #6e9e00;
+  --nv-chart-5: #d9609e;
+}
+body {
+  margin: 0;
+  background: var(--nv-bg);
+  color: var(--nv-ink);
+  font: var(--nv-font-body);
+}

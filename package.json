@@ -1,0 +1,40 @@
+{
+  "name": "ai-native-hos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hospital OS: the frontend of an AI-native hospital operating system, built on the Neev design system. Demo data only.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "npx --yes serve out -l 3000",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build"
+  },
+  "engines": {
+    "node": ">=20.9"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^7.0.27",
+    "@tanstack/react-table": "^9.3.7",
+    "neev": "https://github.com/amanthakur/Neev/archive/fa568509c6f4b6550a9909181ca64dc278f2815d.tar.gz",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.94.0",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

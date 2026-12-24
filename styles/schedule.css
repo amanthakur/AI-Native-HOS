@@ -1,0 +1,359 @@
+/* The day board: one row for each doctor, one block for each slot. */
+.board {
+  display: grid;
+  gap: 0.125rem;
+}
+.board__row {
+  display: grid;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.375rem 0;
+  grid-template-columns: 12.5rem minmax(0, 1fr) 5.5rem;
+}
+.board__hours {
+  position: relative;
+  height: 1.125rem;
+  color: var(--nv-ink-3);
+  font-size: var(--nv-text-xs);
+}
+.board__hours span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.board__hours span:first-child {
+  transform: none;
+}
+.board__hours span:last-child {
+  transform: translateX(-100%);
+}
+.board__track {
+  position: relative;
+  height: 1.75rem;
+  border-radius: 6px;
+  background: var(--nv-surface-sunken);
+}
+.board__track[data-closed] {
+  display: flex;
+  align-items: center;
+  padding-left: 0.75rem;
+  background: repeating-linear-gradient(135deg, var(--nv-surface-2) 0 4px, transparent 4px 9px);
+  color: var(--nv-ink-2);
+  font-size: var(--nv-text-xs);
+}
+.board__track[data-closed] > span {
+  padding: 0 0.375rem;
+  border-radius: 4px;
+  background: var(--nv-surface);
+}
+.slot {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding: 0;
+  border: 1px solid var(--nv-bg);
+  border-radius: 5px;
+  background: var(--nv-accent-soft);
+}
+button.slot {
+  cursor: pointer;
+}
+button.slot:hover {
+  z-index: 1;
+  box-shadow: 0 0 0 2px var(--nv-accent);
+}
+.slot[data-state="booked"] {
+  background: var(--nv-chart-1);
+}
+.slot[data-state="past"] {
+  background: var(--nv-surface-pressed);
+}
+.slot[data-state="break"] {
+  background: transparent;
+}
+.board__now {
+  position: absolute;
+  z-index: 2;
+  top: -0.25rem;
+  bottom: -0.25rem;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--nv-danger);
+}
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  color: var(--nv-ink-2);
+  font-size: var(--nv-text-sm);
+  list-style: none;
+}
+.keys li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.keys i {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+@media (max-width: 700px) {
+  .board__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .board__row > .board__track,
+  .board__row > .board__hours {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .board__row--head > :not(.board__hours) {
+    display: none;
+  }
+}
+/* Slot picker in forms. */
+.times {
+  display: grid;
+  gap: 0.375rem;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+}
+.times button {
+  min-height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--nv-field-line);
+  border-radius: 8px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  font: 400 var(--nv-text-sm) / 1 var(--nv-font-sans);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.times button:hover:not(:disabled) {
+  border-color: var(--nv-accent);
+}
+.times button[aria-pressed="true"] {
+  border-color: var(--nv-accent);
+  background: var(--nv-accent);
+  color: var(--nv-accent-ink);
+  font-weight: 500;
+}
+.times button:disabled {
+  border-style: dashed;
+  border-color: var(--nv-line-strong);
+  background: var(--nv-surface-sunken);
+  color: var(--nv-ink-3);
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+/* Calendar: day and week. */
+.cal {
+  overflow: auto;
+  max-height: calc(100dvh - 17rem);
+  min-height: 26rem;
+  border: 1px solid var(--nv-line);
+  border-radius: var(--nv-radius-lg);
+  background: var(--nv-surface);
+}
+.cal__grid {
+  display: grid;
+  min-width: max-content;
+  grid-template-columns: 4rem repeat(var(--cols), minmax(var(--col-min, 9.5rem), 1fr));
+}
+.cal__head {
+  position: sticky;
+  z-index: 4;
+  top: 0;
+  min-width: 0;
+  padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid var(--nv-line);
+  border-left: 1px solid var(--nv-line);
+  background: var(--nv-surface);
+  font-size: var(--nv-text-sm);
+}
+.cal__head strong {
+  display: block;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal__head span {
+  color: var(--nv-ink-3);
+}
+.cal__head[data-today] strong {
+  color: var(--nv-accent);
+}
+.cal__corner,
+.cal__times {
+  position: sticky;
+  z-index: 3;
+  left: 0;
+  background: var(--nv-surface);
+}
+.cal__corner {
+  z-index: 5;
+  top: 0;
+  border-bottom: 1px solid var(--nv-line);
+}
+.cal__times {
+  height: calc(var(--hours) * var(--hour));
+}
+.cal__times span {
+  position: absolute;
+  right: 0.5rem;
+  color: var(--nv-ink-3);
+  font-size: var(--nv-text-xs);
+  font-variant-numeric: tabular-nums;
+  transform: translateY(-50%);
+}
+.cal__times span:first-child {
+  transform: translateY(0.125rem);
+}
+.cal__col {
+  position: relative;
+  height: calc(var(--hours) * var(--hour));
+  border-left: 1px solid var(--nv-line);
+  background-image: linear-gradient(var(--nv-line) 1px, transparent 1px);
+  background-position: 0 -1px;
+  background-size: 100% var(--hour);
+}
+.cal__off {
+  position: absolute;
+  right: 0;
+  left: 0;
+  background: repeating-linear-gradient(135deg, var(--nv-surface-2) 0 5px, transparent 5px 11px);
+  color: var(--nv-ink-3);
+  font-size: var(--nv-text-xs);
+  pointer-events: none;
+}
+.cal__off span {
+  display: inline-block;
+  margin: 0.375rem;
+  padding: 0 0.375rem;
+  border-radius: 4px;
+  background: var(--nv-surface);
+}
+.cal__free {
+  position: absolute;
+  right: 2px;
+  left: 2px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px dashed transparent;
+  border-radius: 7px;
+  background: none;
+  color: transparent;
+  font-size: var(--nv-text-xs);
+  cursor: pointer;
+}
+.cal__free:is(:hover, :focus-visible, [data-over]) {
+  border-color: var(--nv-accent);
+  background: var(--nv-accent-soft);
+  color: var(--nv-accent);
+}
+.visit {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  padding: 0.125rem 0.375rem 0.125rem 0.625rem;
+  border: 0;
+  border-radius: 7px;
+  background: var(--tint);
+  box-shadow: 0 0 0 1px var(--nv-surface);
+  color: var(--nv-ink);
+  font: 400 var(--nv-text-xs) / 1.2 var(--nv-font-sans);
+  text-align: start;
+  cursor: pointer;
+}
+.visit::before {
+  position: absolute;
+  top: 0.25rem;
+  bottom: 0.25rem;
+  left: 0.25rem;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--edge);
+  content: "";
+}
+.visit[draggable="true"] {
+  cursor: grab;
+}
+.visit strong {
+  display: block;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.visit:hover {
+  z-index: 2;
+  box-shadow: 0 0 0 1.5px var(--edge);
+}
+.visit[data-status="Cancelled"] strong {
+  text-decoration: line-through;
+}
+[data-status] {
+  --tint: var(--nv-surface-2);
+  --edge: var(--nv-ink-3);
+}
+[data-status="Confirmed"] {
+  --tint: var(--nv-accent-soft);
+  --edge: var(--nv-accent);
+}
+[data-status="Pending"] {
+  --tint: var(--nv-warning-soft);
+  --edge: var(--nv-warning);
+}
+[data-status="Checked in"] {
+  --tint: var(--nv-info-soft);
+  --edge: var(--nv-info);
+}
+[data-status="Completed"] {
+  --tint: var(--nv-success-soft);
+  --edge: var(--nv-success);
+}
+.cal__now {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--nv-danger);
+  pointer-events: none;
+}
+/* Staff roster. */
+.roster td,
+.roster th {
+  text-align: center;
+}
+.roster :is(td, th):first-child {
+  text-align: start;
+}
+.shift {
+  width: 5.25rem;
+  min-height: 1.875rem;
+  border: 0;
+  border-radius: 7px;
+  background: var(--tint, var(--nv-surface-2));
+  color: var(--nv-ink);
+  font: 400 var(--nv-text-sm) / 1 var(--nv-font-sans);
+  cursor: pointer;
+}
+.shift[data-shift="Morning"] {
+  --tint: var(--nv-warning-soft);
+}
+.shift[data-shift="Evening"] {
+  --tint: var(--nv-accent-soft);
+}
+.shift[data-shift="Night"] {
+  --tint: var(--nv-info-soft);
+}
+.shift[data-shift="Off"] {
+  --tint: transparent;
+  color: var(--nv-ink-3);
+}

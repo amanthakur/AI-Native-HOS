@@ -1,0 +1,34 @@
+import type { AiActivity, Invoice, Payment, Product, PurchaseOrder, StockMovement } from "@/types";
+import { api } from "@/lib/api";
+import { useDb } from "@/store/db";
+import { ME } from "@/store/ui";
+
+/** Changes stock by a signed amount and writes the movement beside it. */
+export async function moveStock(product: Product, type: StockMovement["type"], change: number, reason: string) {
+  const balance = Math.max(0, product.quantity + change);
+  await api.products.update(product.id, { quantity: balance });
+  await api.movements.create({ productId: product.id, productName: product.name, type, quantity: change, balance, reason, by: ME.name, at: new Date().toISOString() });
+}
+
+/** Marks an order received and puts its items into stock. */
+export async function receiveOrder(order: PurchaseOrder) {
+  await api.purchaseOrders.update(order.id, { status: "Received" });
+  for (const item of order.items) {
+    const product = useDb.getState().products.find((p) => p.id === item.productId);
+    if (product) await moveStock(product, "In", item.quantity, `Purchase order ${order.id}`);
+  }
+}
+
+export const recordPayment = (invoice: Invoice, payment: Omit<Payment, "id" | "at">) =>
+  api.invoices.update(invoice.id, { payments: [...invoice.payments, { ...payment, id: `PAY-${Date.now()}`, at: new Date().toISOString() }] });
+
+/** A person's answer to something an agent wants to do. */
+export async function decideActivity(activity: AiActivity, approved: boolean) {
+  if (activity.effect?.kind === "purchase-order") await api.purchaseOrders.update(activity.effect.id, { status: approved ? "Ordered" : "Cancelled" });
+  await api.activities.update(activity.id, {
+    approval: approved ? "Approved" : "Rejected", outcome: "Success", decidedBy: ME.name,
+    result: approved ? `${ME.name} approved it. The demo records the decision; nothing is sent outside this browser.` : `${ME.name} rejected it. Nothing was changed or sent.`,
+  });
+  const agent = useDb.getState().agents.find((a) => a.id === activity.agentId);
+  if (agent) await api.agents.update(agent.id, { completed: agent.completed + 1 });
+}
