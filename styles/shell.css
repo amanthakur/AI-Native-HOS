@@ -191,3 +191,7 @@
   width: 100%;
   min-width: 0;
 }
+/* Neev's hidden chart tables can be wider than a small phone. Clip them without breaking sticky parts. */
+main .page {
+  overflow-x: clip;
+}
