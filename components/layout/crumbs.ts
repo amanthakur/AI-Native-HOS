@@ -14,7 +14,6 @@ export function crumbsFor(pathname: string): { label: string; href?: string }[] 
   const parent = currentRoute(pathname, true);
   const here = currentRoute(pathname);
   if (!area || !parent) return [];
-  const group = AREAS[area].find((g) => g.routes.includes(parent))!;
   const link = { label: parent.title, href: `/${area}/${parent.path}` };
-  return here && here !== parent ? [link, { label: here.title }] : [{ label: group.title }, link];
+  return here && here !== parent ? [link, { label: here.title }] : [{ label: parent.title }];
 }

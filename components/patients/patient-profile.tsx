@@ -18,6 +18,7 @@ import { today } from "@/lib/utils/dates";
 import { fmtDate, fmtTime, fmtWeekday, inr, plural } from "@/lib/utils/format";
 import { useUi } from "@/store/ui";
 import type { Patient } from "@/types";
+import { PatientBrief } from "./patient-brief";
 import { PatientForm } from "./patient-form";
 
 export function PatientProfile() {
@@ -53,6 +54,7 @@ export function PatientProfile() {
         {can("appointments.create") && <Button variant="primary" icon="plus" onClick={() => open({ kind: "new-appointment", defaults: { patientId: p.id } })}>Book visit</Button>}
       </header>
       {clinical && p.allergies.length > 0 && <SectionMessage tone="warning" title={`Allergies: ${p.allergies.join(", ")}`} />}
+      <PatientBrief patient={p} />
       <Tabs value={tab} defaultValue="overview" onValueChange={setTab} variant="line">
         <div className="overflow-x-auto">
           <TabsList aria-label="Patient profile">

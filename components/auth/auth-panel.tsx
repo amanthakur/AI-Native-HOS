@@ -1,18 +1,28 @@
 import { Icon } from "neev";
+import { AssistantMark } from "@/components/assistant/panel";
 
-/** Beside the sign-in form: what the product does, shown with its main conversation. */
+const TALK: [from: "patient" | "ai", text: string][] = [
+  ["patient", "I want to book an appointment with a cardiologist."],
+  ["ai", "Certainly. Would you prefer an appointment today or tomorrow?"],
+  ["patient", "Tomorrow morning."],
+  ["ai", "Dr. Sharma is available at 10:00 AM and 11:30 AM. Which slot would you prefer?"],
+  ["patient", "10 AM."],
+];
+
+/** Beside the sign-in form: one evening message becoming a booking, the way the product does it. */
 export function AuthPanel() {
   return (
     <aside className="auth__side" aria-label="About Hospital OS">
-      <div className="grid max-w-md gap-6">
-        <h2 className="m-0 text-2xl font-medium tracking-tight">A patient writes at 9 PM. The visit is booked by 9:01.</h2>
-        <div className="grid gap-2">
-          <div className="bubble" data-from="patient"><p>I want to book an appointment with a cardiologist.</p></div>
-          <div className="bubble" data-from="ai"><span className="bubble__by"><Icon name="spark" /> AI Receptionist</span><p>Certainly. Would you prefer an appointment today or tomorrow?</p></div>
-          <div className="bubble" data-from="patient"><p>Tomorrow morning.</p></div>
-          <div className="bubble" data-from="ai"><span className="bubble__by"><Icon name="spark" /> AI Receptionist</span><p>Dr. Sharma is available at 10:00 AM and 11:30 AM. Which slot would you prefer?</p></div>
+      <div className="scene">
+        <h2>A patient writes at 9 PM. The visit is booked by 9:01.</h2>
+        <div className="scene__talk">
+          {TALK.map(([from, text], i) => <div key={text} className="bubble" data-from={from} style={{ animationDelay: `${300 + i * 420}ms` }}>{from === "ai" && <span className="bubble__by"><Icon name="spark" /> AI Receptionist</span>}<p>{text}</p></div>)}
+          <div className="scene__done" style={{ animationDelay: `${300 + TALK.length * 420}ms` }}>
+            <Icon name="check-circle" />
+            <span><strong>Booked with Dr. Sharma</strong><small>Tomorrow, 10:00 AM. The front desk sees it at once.</small></span>
+          </div>
         </div>
-        <p className="m-0 text-ink-2">The front desk sees every message and can take over at any point. The AI books visits. It never gives medical advice.</p>
+        <p className="scene__foot"><AssistantMark size={24} />People stay in charge. The AI books visits and prepares work. It never gives medical advice.</p>
       </div>
     </aside>
   );

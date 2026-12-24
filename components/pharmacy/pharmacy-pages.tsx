@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { Button, EmptyState, toast } from "neev";
+import { Home } from "@/components/home/home";
 import { LowStock, OrderRows, RecentMovements, Requests } from "@/components/inventory/store-pages";
 import { FormDialog, FormGrid, NumberInput, PickerField, SelectField } from "@/components/ui/form";
 import { GoTo } from "@/components/ui/go-to";
-import { Kpis, Page, Section } from "@/components/ui/layout";
+import { Kpis, Section } from "@/components/ui/layout";
 import { useList, useSettings } from "@/hooks/use-data";
 import { useCan } from "@/hooks/use-session";
 import { daysToExpiry, EXPIRY_WINDOW, isExpiring, stockStatus } from "@/lib/inventory";
@@ -24,7 +25,7 @@ export function PharmacyDashboard() {
   const count = (s: ReturnType<typeof stockStatus>) => products.filter((p) => stockStatus(p) === s).length;
   const expiring = products.filter(isExpiring).sort((a, b) => a.expiry.localeCompare(b.expiry));
   return (
-    <Page title="Pharmacy" description="Medicines only. Supplies and equipment are with the store." actions={can("inventory.dispense") && <Button variant="primary" icon="plus" onClick={() => setSelling(true)}>Record a sale</Button>}>
+    <Home actions={can("inventory.dispense") && <Button variant="primary" icon="plus" onClick={() => setSelling(true)}>Record a sale</Button>}>
       <Kpis columns={3} items={[
         { label: "Medicines", value: num(products.length) },
         { label: "Low stock", value: num(count("Low stock")), note: "Below the reorder level", tone: count("Low stock") ? "bad" : undefined },
@@ -46,7 +47,7 @@ export function PharmacyDashboard() {
       <Requests />
       <RecentMovements />
       {selling && <SaleForm onClose={() => setSelling(false)} />}
-    </Page>
+    </Home>
   );
 }
 

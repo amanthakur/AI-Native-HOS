@@ -23,7 +23,7 @@ export function AgentDetails() {
   return (
     <div className="page">
       <header className="flex flex-wrap items-center gap-4">
-        <AgentMark id={a.id} size="xl" />
+        <AgentMark agent={a} size="xl" />
         <div className="min-w-0 flex-[1_1_15rem]">
           <h1 className="m-0 flex flex-wrap items-center gap-3 text-2xl font-medium tracking-tight">{a.name} <span className="text-base font-normal tracking-normal"><StatusBadge status={agentStatus(a)} /></span></h1>
           <p className="m-0 text-ink-2">{a.description}</p>

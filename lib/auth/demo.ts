@@ -10,10 +10,10 @@ export const DEMO_ACCOUNTS = [
   { email: "owner@demo.hospitalos.in", about: "Two hospitals" },
   { email: "admin@demo.hospitalos.in", about: "Daily operations" },
   { email: "doctor@demo.hospitalos.in", about: "Own patients only" },
-  { email: "reception@demo.hospitalos.in", about: "Bookings and check-in" },
+  { email: "reception@demo.hospitalos.in", about: "Front desk" },
   { email: "pharmacy@demo.hospitalos.in", about: "Medicines and sales" },
   { email: "finance@demo.hospitalos.in", about: "Invoices and refunds" },
   { email: "nurse@demo.hospitalos.in", about: "Assigned patients" },
-  { email: "inventory@demo.hospitalos.in", about: "Equipment and supplies" },
+  { email: "inventory@demo.hospitalos.in", about: "Supplies" },
   { email: "patient@demo.hospitalos.in", about: "Own visits and bills" },
 ] as const;

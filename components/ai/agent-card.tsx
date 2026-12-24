@@ -1,6 +1,6 @@
 "use client";
 
-import { Icon, RelativeTime, Switch, Tile, toast, type IconSource } from "neev";
+import { AgentAvatar, Icon, RelativeTime, Switch, toast, type AgentAvatarProps, type IconSource } from "neev";
 import { calendarCheck, chatDots, clipboardCheck, receipt, stethoscope } from "neev/icons";
 import { GoTo } from "@/components/ui/go-to";
 import { useCan } from "@/hooks/use-session";
@@ -20,8 +20,15 @@ export async function toggleAgent(a: Agent, enabled: boolean) {
   toast(enabled ? `${a.name} is on` : `${a.name} is paused`, { description: enabled ? undefined : isKind(a.id, "AG-1") ? "New messages now wait for the front desk." : "It finishes nothing new until you turn it on." });
 }
 
-export function AgentMark({ id, size = "lg" }: { id: string; size?: "md" | "lg" | "xl" }) {
-  return <Tile size={size} background="accent"><Icon name={agentIcon(id)} /></Tile>;
+/** Each kind of agent has its own face, so people tell them apart without reading. */
+const FACE: Record<string, Pick<AgentAvatarProps, "shape" | "expression" | "color">> = {
+  "AG-1": { shape: "round", expression: "happy", color: "sky" }, "AG-2": { shape: "stepped", expression: "focused", color: "jade" }, "AG-3": { shape: "petal", expression: "calm", color: "indigo" }, "AG-4": { shape: "cloud", expression: "happy", color: "rose" },
+  "AG-5": { shape: "leaf", expression: "curious", color: "jade" }, "AG-6": { shape: "gem", expression: "focused", color: "amber" }, "AG-7": { shape: "pebble", expression: "calm", color: "slate" },
+};
+export const faceOf = (a: Agent) => ({ name: a.name, ...FACE[kindOf(a.id)], ...(!a.enabled && { expression: "sleepy" as const }) });
+
+export function AgentMark({ agent, size = "lg" }: { agent: Agent; size?: AgentAvatarProps["size"] }) {
+  return <AgentAvatar {...faceOf(agent)} size={size} decorative />;
 }
 
 export function AgentCard({ agent: a }: { agent: Agent }) {
@@ -30,7 +37,7 @@ export function AgentCard({ agent: a }: { agent: Agent }) {
     <article className="panel grid h-full content-between gap-4">
       <div className="grid gap-3">
         <div className="flex items-center gap-3">
-          <AgentMark id={a.id} />
+          <AgentMark agent={a} />
           <div className="min-w-0 flex-1">
             <h3 className="m-0 truncate text-base font-medium">{a.name}</h3>
             <StatusBadge status={agentStatus(a)} />

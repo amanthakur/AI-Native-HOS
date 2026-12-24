@@ -12,6 +12,8 @@ import { placesOf, signOut } from "@/lib/auth";
 import { addDays, today } from "@/lib/utils/dates";
 import { fmtStamp, fmtTime, fmtWeekday } from "@/lib/utils/format";
 import { switchPlace, useSessionStore, type Session } from "@/store/session";
+import { AssistantMark } from "@/components/assistant/panel";
+import { useAssistant } from "@/store/assistant";
 import { GlobalSearch } from "./global-search";
 import { crumbsFor } from "./crumbs";
 
@@ -32,9 +34,10 @@ export function TopLine({ session }: { session: Session }) {
       <Tooltip content="Every name, number and record here is made up. Demo sign-in is not real security.">
         <span tabIndex={0}><Lozenge tone="warning">Demo</Lozenge></span>
       </Tooltip>
+      <AskButton />
       <button type="button" className="topline__search" onClick={() => setSearching(true)}>
         <Icon name="search" />
-        <span>Search</span>
+        <span>Search or ask</span>
         <KeybindingHint keys="Mod+K" size="sm" />
       </button>
       <Button className="topline__search-icon" variant="ghost" size="icon" icon="search" aria-label="Search" onClick={() => setSearching(true)} />
@@ -59,6 +62,15 @@ export function TopLine({ session }: { session: Session }) {
         )}
       </Dialog>
     </header>
+  );
+}
+
+function AskButton() {
+  const { open, setOpen, turns } = useAssistant();
+  return (
+    <Tooltip content="Assistant, Ctrl or ⌘ and J">
+      <button type="button" className="ask-button" aria-expanded={open} aria-label="Assistant" onClick={() => setOpen(!open)}><AssistantMark size={24} busy={turns.at(-1)?.done === false} /><span>Ask</span></button>
+    </Tooltip>
   );
 }
 

@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useController, useFormContext } from "react-hook-form";
-import { Avatar, Button, Checkbox, CodeInput, CopyButton, Field, Icon, PasswordInput, PasswordStrength, ResendCode, SectionMessage, SegmentedControl, toast } from "neev";
+import { Button, Checkbox, CodeInput, CopyButton, Field, Icon, PasswordInput, PasswordStrength, ResendCode, SectionMessage, SegmentedControl, toast, type IconSource } from "neev";
+import { building, calendarDays, clipboardList, heartPulse, pill, stethoscope } from "neev/icons";
 import { BrandMark } from "@/components/layout/brand";
 import { SchemaForm, TextField } from "@/components/ui/form";
 import { loadAll } from "@/lib/api";
 import { enter, findAccount, placesOf, signIn } from "@/lib/auth";
 import { DEMO_ACCOUNTS, DEMO_CODE, DEMO_PASSWORD } from "@/lib/auth/demo";
-import { ROLES, roleOf } from "@/lib/permissions/roles";
+import { ROLES, roleOf, type BaseRole } from "@/lib/permissions/roles";
 import { loginSchema, newPasswordSchema, otpSchema } from "@/lib/validations";
 import { useDb } from "@/store/db";
 import { useSession } from "@/hooks/use-session";
@@ -139,6 +140,8 @@ function NewPassword({ onDone }: { onDone: () => Promise<void> }) {
   );
 }
 
+const ROLE_ICON: Record<BaseRole, IconSource> = { super_admin: "globe", owner: building, admin: clipboardList, doctor: stethoscope, receptionist: calendarDays, pharmacist: pill, accountant: "rupee", nurse: heartPulse, store_manager: "box", patient: "user" };
+
 function DemoAccounts({ onPick }: { onPick: (email: string) => Promise<unknown> }) {
   const [busy, setBusy] = useState("");
   return (
@@ -151,8 +154,8 @@ function DemoAccounts({ onPick }: { onPick: (email: string) => Promise<unknown> 
         {DEMO_ACCOUNTS.map((a, i) => (
           <li key={a.email}>
             <button type="button" className="role-pick" disabled={!!busy} aria-busy={busy === a.email} title={a.email} onClick={() => { setBusy(a.email); void onPick(a.email).finally(() => setBusy("")); }}>
-              <Avatar name={ROLES[i].name.replace("SaaS ", "")} size="sm" decorative />
-              <span className="grid min-w-0"><strong>{ROLES[i].name}</strong><small>{a.about}</small></span>
+              <span className="role-pick__icon"><Icon name={ROLE_ICON[ROLES[i].id]} /></span>
+              <span className="grid min-w-0"><strong>{ROLES[i].name.replace(/^(SaaS|Hospital) /, "")}</strong><small>{a.about}</small></span>
             </button>
           </li>
         ))}

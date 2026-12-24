@@ -1,0 +1,351 @@
+/* The app's frame: one tinted desk, with the sidebar on it, cards on it and the assistant beside them. */
+.nv-shell,
+.nv-shell__main {
+  background: var(--canvas);
+}
+.nv-shell .nv-sidebar {
+  border: 0;
+  background: var(--canvas);
+}
+.nv-sidebar .nv-sidebar__item {
+  border-radius: 10px;
+}
+.nv-sidebar .nv-sidebar__item[aria-current="page"] {
+  background: var(--nv-surface);
+  box-shadow: var(--card-shadow);
+  font-weight: 550;
+}
+.nv-sidebar .nv-sidebar__item[aria-current="page"] > .nv-icon {
+  color: var(--nv-accent);
+}
+.nv-sidebar .nv-sidebar__footer {
+  border: 0;
+  padding: 0.5rem 0.75rem 0.875rem;
+}
+.agents-work {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 14px;
+  background: var(--nv-surface);
+  box-shadow: var(--card-shadow);
+  color: var(--nv-ink);
+  text-decoration: none;
+}
+a.agents-work:hover {
+  background: var(--nv-surface-hover);
+}
+.agents-work > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.agents-work strong {
+  font-size: var(--nv-text-sm);
+  font-weight: 550;
+}
+.agents-work small {
+  color: var(--nv-ink-3);
+  font-size: var(--nv-text-xs);
+}
+.nv-shell[data-collapsed] .agents-work > span:last-child {
+  display: none;
+}
+.page {
+  container: page / inline-size;
+  gap: 1.25rem;
+  padding-top: 1rem;
+}
+/* Sections are cards on a page. Inside a drawer or dialog they stay plain. */
+.page .sec {
+  padding: 1.25rem;
+  border-radius: var(--card-radius);
+  background: var(--nv-surface);
+  box-shadow: var(--card-shadow);
+}
+.page .sec .sec,
+.page .nv-dialog .sec,
+.page .nv-drawer .sec {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.page .grid:has(> .sec),
+.page .grid:has(> .grid > .sec) {
+  gap: 1.25rem;
+}
+.page .panel {
+  border: 0;
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+}
+.page .sec .panel {
+  border-radius: 14px;
+  background: var(--nv-surface-sunken);
+  box-shadow: none;
+}
+.page .records .nv-data-table__frame {
+  overflow: auto;
+  border: 0;
+  border-radius: var(--card-radius);
+  background: var(--nv-surface);
+  box-shadow: var(--card-shadow);
+}
+.page .sec .records .nv-data-table__frame {
+  border-radius: 0;
+  box-shadow: none;
+}
+.page > .rows,
+.page > .board {
+  padding: 0.5rem 1.25rem;
+  border-radius: var(--card-radius);
+  background: var(--nv-surface);
+  box-shadow: var(--card-shadow);
+}
+.page .cal {
+  border: 0;
+  border-radius: var(--card-radius);
+  background: var(--nv-surface);
+  box-shadow: var(--card-shadow);
+}
+.page .nv-page-header {
+  padding-block: 0.5rem 0.25rem;
+}
+.topline {
+  min-height: 4rem;
+}
+/* Room for the assistant beside the page. */
+@media (min-width: 1200px) {
+  .app .nv-shell__main {
+    transition: padding-right var(--nv-dur) var(--nv-ease);
+  }
+  .app[data-docked] .nv-shell__main {
+    padding-right: 26.5rem;
+  }
+}
+/* On a phone the main pages are under the thumb. */
+.tabbar {
+  display: none;
+}
+@media (max-width: 767px) {
+  .tabbar {
+    position: fixed;
+    z-index: var(--nv-z-sticky);
+    inset: auto 0 0;
+    display: flex;
+    padding: 0.375rem 0.5rem calc(0.375rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--nv-line);
+    background: var(--nv-surface);
+  }
+  .tabbar a {
+    display: grid;
+    min-width: 0;
+    min-height: 2.875rem;
+    flex: 1;
+    align-content: center;
+    justify-items: center;
+    gap: 0.125rem;
+    border-radius: 12px;
+    color: var(--nv-ink-2);
+    font-size: var(--nv-text-xs);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .tabbar a > .nv-icon {
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+  .tabbar a[aria-current="page"] {
+    color: var(--nv-accent);
+  }
+  .tabbar span {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .app .page {
+    padding-bottom: 7rem;
+  }
+}
+@media print {
+  .tabbar,
+  .dock,
+  .hint {
+    display: none !important;
+  }
+}
+/* Sign-in: the product's evening on deep green, beside the form. */
+.auth {
+  background: var(--nv-surface);
+}
+@media (min-width: 960px) {
+  .auth__side {
+    position: sticky;
+    top: 0.75rem;
+    height: calc(100dvh - 1.5rem);
+    box-sizing: border-box;
+  }
+}
+.auth__side {
+  overflow: auto;
+  margin: 0.75rem 0.75rem 0.75rem 0;
+  border: 0;
+  border-radius: 24px;
+  background: radial-gradient(90% 70% at 85% 0%, var(--deep-2), transparent), var(--deep);
+  color: var(--on-deep);
+}
+.scene {
+  display: grid;
+  width: min(100%, 31rem);
+  gap: 2rem;
+  margin: 0 auto;
+}
+.scene h2 {
+  margin: 0;
+  font: var(--nv-font-heading-xl);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.scene__talk {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.scene .bubble {
+  box-shadow: none;
+  color: var(--nv-ink);
+}
+.scene .bubble[data-from="patient"] {
+  align-self: flex-end;
+  border-radius: 14px 4px 14px 14px;
+  background: var(--deep-2);
+  color: var(--on-deep);
+}
+.scene .bubble[data-from="ai"] {
+  align-self: flex-start;
+  border-radius: 4px 14px 14px 14px;
+  background: var(--nv-surface);
+}
+.scene__done {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  padding: 0.875rem 1rem;
+  border-radius: 14px;
+  background: var(--beat);
+  color: #00171d;
+}
+.scene__done > .nv-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.scene__done > span {
+  display: grid;
+}
+.scene__done strong {
+  font-weight: 600;
+}
+.scene__foot {
+  display: flex;
+  gap: 0.75rem;
+  margin: 0;
+  color: var(--on-deep-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene__talk > * {
+    animation: arrive 500ms var(--nv-ease) both;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+/* The links scroll; the brand above and the agents below stay. */
+.nv-sidebar .nv-sidebar__inner {
+  gap: 0.75rem;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+.nv-sidebar .nv-sidebar__nav {
+  min-height: 0;
+  flex: 1;
+  overflow: hidden auto;
+  margin: 0 -0.5rem;
+  padding: 2px 0.5rem 1rem;
+  scrollbar-width: thin;
+}
+.nv-sidebar .nv-sidebar__footer {
+  padding: 0 0 0.75rem;
+}
+.agents-work {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.agents-work > span:last-child {
+  grid-auto-flow: row;
+}
+.topline .nv-breadcrumbs,
+.topline__crumbs ol {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.topline__crumbs {
+  overflow: hidden;
+}
+/* With the assistant open there is less room, and no need for a second way to open it. */
+@media (min-width: 1200px) {
+  .app[data-docked] .topline :is(.ask-button, .topline__search) {
+    display: none;
+  }
+  .app[data-docked] .topline .topline__search-icon {
+    display: inline-flex;
+  }
+}
+@media (min-width: 1200px) and (max-width: 1599px) {
+  .app[data-docked] .topline .topline__branch {
+    width: 11rem;
+  }
+}
+/* A table that is its own card keeps its edge columns off the edge. */
+.page .records .nv-table :is(td, th):first-child {
+  padding-left: 1.25rem;
+}
+.page .records .nv-table :is(td, th):last-child {
+  padding-right: 1.25rem;
+}
+.page .sec .records .nv-table :is(td, th):first-child {
+  padding-left: 0;
+}
+.page .sec .records .nv-table :is(td, th):last-child {
+  padding-right: 0;
+}
+.nv-data-table__frame .nv-table {
+  min-width: 100%;
+}
+.inbox {
+  overflow: hidden;
+  margin: 0 clamp(0.75rem, 2vw, 1.5rem) 1rem;
+  border-radius: 22px;
+  background: var(--nv-surface);
+  box-shadow: var(--card-shadow);
+}
+@media (min-width: 1200px) and (max-width: 1599px) {
+  .app[data-docked] .topline .topline__hospital {
+    display: none;
+  }
+}
+.inbox {
+  height: calc(100dvh - 5rem);
+}
+@media (max-width: 767px) {
+  .inbox {
+    height: calc(100dvh - 8rem);
+    margin: 0;
+    border-radius: 0;
+  }
+}

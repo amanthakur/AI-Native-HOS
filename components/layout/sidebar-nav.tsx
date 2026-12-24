@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CounterLabel, Sidebar, SidebarGroupLabel, SidebarHeader, SidebarItem, SidebarNav, SidebarTrigger } from "neev";
+import { CounterLabel, Sidebar, SidebarFooter, SidebarGroupLabel, SidebarHeader, SidebarItem, SidebarNav, SidebarTrigger } from "neev";
 import { Fragment } from "react";
 import { useBranchList, useList } from "@/hooks/use-data";
 import { stockStatus } from "@/lib/inventory";
 import { AREAS, mayOpen, type Route } from "@/lib/routes/registry";
 import type { Session } from "@/store/session";
+import { AgentsAtWork } from "@/components/ai/agents-at-work";
 import { BrandMark } from "./brand";
 import { currentRoute } from "./crumbs";
 
@@ -53,6 +54,7 @@ export function AppSidebar({ session }: { session: Session }) {
           );
         })}
       </SidebarNav>
+      {session.can("ai.view") && session.can("dashboard.view") && <SidebarFooter><AgentsAtWork /></SidebarFooter>}
     </Sidebar>
   );
 }

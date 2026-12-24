@@ -22,26 +22,45 @@
   color: var(--nv-ink-3);
   font-size: var(--nv-text-sm);
 }
-/* Figures in a row, divided by hairlines: many numbers, no boxes. */
+/* Key figures, a card for each. */
 .kpis {
   display: grid;
-  overflow: hidden;
-  border: 1px solid var(--nv-line);
-  border-radius: var(--nv-radius-lg);
-  background: var(--nv-line);
-  gap: 1px;
+  gap: 0.75rem;
   grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
 }
 .kpis > * {
+  position: relative;
+  overflow: hidden;
   padding: 1rem 1.125rem;
+  border-radius: var(--card-radius);
   background: var(--nv-surface);
+  box-shadow: var(--card-shadow);
 }
-@media (max-width: 1100px) {
+@container page (max-width: 48rem) {
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .kpis > :last-child:nth-child(odd) {
     grid-column: 1 / -1;
+  }
+}
+.spark {
+  position: absolute;
+  top: 1.125rem;
+  right: 1.125rem;
+  width: 4.5rem;
+  height: 1.75rem;
+}
+.spark polyline {
+  fill: none;
+  stroke: var(--nv-chart-1);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+@container page (max-width: 60rem) {
+  .spark {
+    display: none;
   }
 }
 .kpi__label {
@@ -158,13 +177,14 @@
   text-align: start;
   cursor: pointer;
 }
-@media (max-width: 767px) {
-  .records [data-hide="sm"] {
+/* By the room the page has, not the screen: the assistant can be open beside it. */
+@container page (max-width: 44rem) {
+  .page [data-hide="sm"] {
     display: none;
   }
 }
-@media (max-width: 1279px) {
-  .records [data-hide="lg"] {
+@container page (max-width: 60rem) {
+  .page [data-hide="lg"] {
     display: none;
   }
 }
@@ -328,4 +348,12 @@
 }
 .matrix td svg {
   margin-inline: auto;
+}
+/* Faces: a tint of the accent, and initials large enough to read. */
+.nv-avatar__initials {
+  background: var(--nv-primary-container);
+  color: var(--nv-on-primary-container);
+}
+:is(.person, .avatar-button) .nv-avatar {
+  --size: 2rem;
 }

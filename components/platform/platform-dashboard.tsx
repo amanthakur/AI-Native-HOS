@@ -1,8 +1,9 @@
 "use client";
 
 import { ActivityFeed, BarList, DonutChart, LineChart, RelativeTime } from "neev";
+import { Home } from "@/components/home/home";
 import { GoTo } from "@/components/ui/go-to";
-import { Kpis, Page, Section } from "@/components/ui/layout";
+import { Kpis, Section } from "@/components/ui/layout";
 import { StatusBadge } from "@/components/ui/status";
 import { useList } from "@/hooks/use-data";
 import { PLAN_TASKS } from "@/lib/mock-data/platform";
@@ -25,7 +26,7 @@ export function PlatformDashboard() {
   const months = platformMonths(today(), mrr, tenants.length, tasks);
   const waiting = tenants.filter((t) => t.stage !== "Live");
   return (
-    <Page title="Platform" description="Every hospital on Hospital OS. Patient records are not visible here.">
+    <Home>
       <Kpis items={[
         { label: "Hospitals", value: num(tenants.length), note: `${count("Onboarding")} being set up` },
         { label: "Active hospitals", value: num(count("Active")), note: count("Suspended") ? `${count("Suspended")} suspended` : undefined },
@@ -58,6 +59,6 @@ export function PlatformDashboard() {
         <Section title="Platform activity" action={<GoTo screen="audit">Audit log</GoTo>}><ActivityFeed label="Platform activity" items={log.slice(0, 6).map((x) => ({ id: x.id, icon: AUDIT_ICON[x.kind], action: `${x.actor}: ${x.action.toLowerCase()}`, time: <RelativeTime date={x.at} locale="en-IN" /> }))} /></Section>
       </div>
       <Section title="Renewing next"><ul className="rows">{[...tenants].filter((t) => t.status === "Active" || t.status === "Trial").sort((a, b) => a.renewsOn.localeCompare(b.renewsOn)).slice(0, 4).map((t) => <li key={t.id}><span className="grid flex-1">{t.name}<small className="quiet">{t.plan} plan</small></span><span className="num text-ink-2">{fmtDate(t.renewsOn)}</span><StatusBadge status={t.status} /></li>)}</ul></Section>
-    </Page>
+    </Home>
   );
 }

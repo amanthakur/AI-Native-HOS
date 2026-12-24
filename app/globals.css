@@ -6,6 +6,8 @@
 @import "../styles/content.css";
 @import "../styles/schedule.css";
 @import "../styles/inbox.css";
+@import "../styles/frame.css";
+@import "../styles/assistant.css";
 
 /* Neev's tokens as Tailwind utilities: text-ink-2, bg-sunken, border-line, rounded-lg… */
 @theme inline {

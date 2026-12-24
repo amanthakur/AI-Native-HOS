@@ -11,7 +11,7 @@ import { num, pct, plural } from "@/lib/utils/format";
 import { useUi } from "@/store/ui";
 import type { AiActivity } from "@/types";
 import { ActivityList } from "./activity-list";
-import { agentIcon, AgentCard, successRate } from "./agent-card";
+import { agentIcon, AgentCard, AgentMark, successRate } from "./agent-card";
 import { decide } from "./activity-drawer";
 
 export function CommandCentre() {
@@ -84,7 +84,7 @@ export function CommandCentre() {
           <ul className="grid list-none gap-3 m-0 p-0">
             {[...agents].sort((a, b) => b.completed - a.completed).map((a) => (
               <li key={a.id} className="flex items-center gap-3">
-                <span className="min-w-0 flex-1 truncate sm:w-48 sm:flex-none">{a.name}</span>
+                <AgentMark agent={a} size="sm" /><span className="min-w-0 flex-1 truncate sm:w-44 sm:flex-none">{a.name}</span>
                 <span className="hidden h-2 flex-1 overflow-hidden rounded-full bg-sunken sm:block" aria-hidden="true"><span className="block h-full rounded-full bg-[var(--nv-chart-1)]" style={{ width: `${successRate(a)}%` }} /></span>
                 <span className="num ml-auto w-24 text-end">{successRate(a)}% <span className="quiet">of {a.completed + a.failed}</span></span>
               </li>

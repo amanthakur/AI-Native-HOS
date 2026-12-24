@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, EmptyState, Switch, toast } from "neev";
+import { Home } from "@/components/home/home";
 import { VisitRows } from "@/components/appointments/visit-rows";
 import { DayBoard } from "@/components/dashboard/day-board";
 import { Leave, NextDays, Schedule } from "@/components/doctors/doctor-profile";
@@ -13,7 +14,7 @@ import { useList, useLookup } from "@/hooks/use-data";
 import { useSession } from "@/hooks/use-session";
 import { api } from "@/lib/api";
 import { today } from "@/lib/utils/dates";
-import { fmtDate, fmtTime, fmtWeekday, num } from "@/lib/utils/format";
+import { fmtDate, fmtTime, num } from "@/lib/utils/format";
 import type { Appointment } from "@/types";
 import { NoteForm } from "./patient-clinical";
 import { FollowUpRows, TaskRows, useMyTasks } from "./task-pages";
@@ -36,7 +37,7 @@ export function DoctorDashboard() {
   const done = now.filter((a) => a.status === "Completed");
   const next = waiting[0] ?? now.filter((a) => a.status === "Confirmed").sort((a, b) => a.time.localeCompare(b.time))[0];
   return (
-    <Page title={`Good to see you, ${me.name.split(" ").slice(0, 1)[0]} ${me.name.split(" ").at(-1)}`} description={`${fmtWeekday(today())}. ${fmtTime(me.start)} to ${fmtTime(me.end)}.`}>
+    <Home>
       <Kpis items={[
         { label: "Visits today", value: num(now.length), note: next ? `Next at ${fmtTime(next.time)}` : "Nothing left today" },
         { label: "Waiting outside", value: num(waiting.length), note: "Checked in" },
@@ -64,7 +65,7 @@ export function DoctorDashboard() {
         </Section>
       </div>
       {writing && patient(writing.patientId) && <NoteForm patient={patient(writing.patientId)!} doctorId={me.id} visit={writing} onClose={() => setWriting(null)} />}
-    </Page>
+    </Home>
   );
 }
 

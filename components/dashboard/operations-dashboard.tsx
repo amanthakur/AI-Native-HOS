@@ -1,18 +1,19 @@
 "use client";
 
 import { BarList, Button, EmptyState, Icon, StageBars, Table } from "neev";
+import { Home } from "@/components/home/home";
 import { VisitRows } from "@/components/appointments/visit-rows";
 import { DoctorsToday, HandoffQueue } from "@/components/reception/reception-pages";
 import { GoTo } from "@/components/ui/go-to";
-import { Kpis, Page, Section } from "@/components/ui/layout";
+import { Kpis, Section } from "@/components/ui/layout";
 import { StatusBadge } from "@/components/ui/status";
-import { useBranchId, useBranchList, useBusy, useList, useSettings } from "@/hooks/use-data";
+import { useBranchId, useBranchList, useBusy, useList } from "@/hooks/use-data";
 import { useCan } from "@/hooks/use-session";
 import { isExpiring, stockStatus } from "@/lib/inventory";
 import { dayState, freeSlots } from "@/lib/scheduling";
 import type { ScreenLink } from "@/lib/routes/registry";
 import { addDays, today } from "@/lib/utils/dates";
-import { fmtWeekday, num, plural } from "@/lib/utils/format";
+import { num, plural } from "@/lib/utils/format";
 import { useUi } from "@/store/ui";
 import type { AppointmentStatus } from "@/types";
 import { OldDemoNotice, Registrations, Tasks } from "./dashboard-page";
@@ -20,7 +21,6 @@ import { OldDemoNotice, Registrations, Tasks } from "./dashboard-page";
 export function OperationsDashboard() {
   const can = useCan();
   const open = useUi((s) => s.open);
-  const { name } = useSettings().hospital;
   const all = useBranchList("appointments");
   const doctors = useBranchList("doctors");
   const patients = useBranchList("patients");
@@ -32,7 +32,7 @@ export function OperationsDashboard() {
   const count = (s: AppointmentStatus) => now.filter((a) => a.status === s).length;
   const sources = ["Reception", "WhatsApp", "Website", "AI Agent"].map((s) => ({ label: s, value: now.filter((a) => a.source === s).length })).filter((x) => x.value);
   return (
-    <Page title="Operations" description={`${name}, ${fmtWeekday(today())}.`} actions={can("appointments.create") && <Button variant="primary" icon="plus" onClick={() => open({ kind: "new-appointment" })}>Book appointment</Button>}>
+    <Home actions={can("appointments.create") && <Button variant="primary" icon="plus" onClick={() => open({ kind: "new-appointment" })}>Book appointment</Button>}>
       <OldDemoNotice />
       <Kpis columns={5} items={[
         { label: "Appointments today", value: num(now.filter((a) => a.status !== "Cancelled").length), note: `${count("Completed")} completed` },
@@ -53,7 +53,7 @@ export function OperationsDashboard() {
       </div>
       <BranchActivity />
       <div className="grid gap-8 xl:grid-cols-2"><Tasks /><Registrations /></div>
-    </Page>
+    </Home>
   );
 }
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, EmptyState, Meter, toast } from "neev";
+import { Home } from "@/components/home/home";
 import { GoTo } from "@/components/ui/go-to";
 import { Kpis, Page, Section } from "@/components/ui/layout";
 import { StatusBadge } from "@/components/ui/status";
@@ -22,7 +23,7 @@ export function StoreDashboard() {
   const low = products.filter((p) => stockStatus(p) !== "In stock");
   const open = orders.filter((o) => o.status === "Draft" || o.status === "Ordered");
   return (
-    <Page title="Store" description="Equipment and supplies for every branch. Medicines are with the pharmacy.">
+    <Home>
       <Kpis items={[
         { label: "Products", value: num(products.length), note: `${inr(products.reduce((n, p) => n + stockValue(p), 0))} in stock` },
         { label: "Low or out of stock", value: num(low.length), tone: low.length ? "bad" : undefined, note: low.length ? "Order again" : "All above the reorder level" },
@@ -38,7 +39,7 @@ export function StoreDashboard() {
           <ul className="rows">{suppliers.filter((s) => products.some((p) => p.supplierId === s.id)).map((s) => { const theirs = products.filter((p) => p.supplierId === s.id); return <li key={s.id}><span className="grid min-w-0 flex-1">{s.name}<small className="quiet">{plural(theirs.length, "product")}, {theirs.filter((p) => stockStatus(p) !== "In stock").length} running low</small></span><span className="quiet">Delivers in {plural(s.leadDays, "day")}</span></li>; })}</ul>
         </Section>
       </div>
-    </Page>
+    </Home>
   );
 }
 
@@ -116,7 +117,7 @@ export function StockLevelsPage() {
             <ul className="rows">
               {list.map((p) => (
                 <li key={p.id} className="flex-wrap">
-                  <span className="min-w-0 flex-[1_1_14rem]"><Meter label={p.name} value={Math.min(p.quantity, p.reorderLevel * 2)} max={p.reorderLevel * 2} low={p.reorderLevel} high={p.reorderLevel * 2} valueText={`${num(p.quantity)} in stock`} /></span>
+                  <span className="min-w-0 flex-[1_1_14rem]"><Meter label={p.name} value={Math.min(p.quantity, p.reorderLevel * 2)} max={p.reorderLevel * 2} low={p.reorderLevel} high={p.reorderLevel} valueText={`${num(p.quantity)} in stock`} /></span>
                   <StatusBadge status={stockStatus(p)} />
                   {can("inventory.manage_stock") && <Button size="sm" onClick={() => setStocking(p)}>Change stock</Button>}
                 </li>

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ActivityFeed, BarChart, Button, Checkbox, EmptyState, LineChart, RelativeTime, SectionMessage, SegmentedControl, Table, toast } from "neev";
+import { Home } from "@/components/home/home";
 import { useCan, useGo } from "@/hooks/use-session";
 import { GoTo } from "@/components/ui/go-to";
 import { isKind } from "@/lib/utils/kind";
@@ -10,7 +11,7 @@ import { Kpis, Page, Person, Section, type Kpi } from "@/components/ui/layout";
 import { StatusBadge } from "@/components/ui/status";
 import type { ScreenLink } from "@/lib/routes/registry";
 import { usePeriod } from "@/components/ui/period";
-import { useBranchId, useBranchList, useBusy, useHistory, useList, useLookup, useSettings } from "@/hooks/use-data";
+import { useBranchId, useBranchList, useBusy, useHistory, useList, useSettings } from "@/hooks/use-data";
 import { before, sum, useDays, within, type DayTotals, type Range } from "@/hooks/use-totals";
 import { api } from "@/lib/api";
 import { dayState, freeSlots } from "@/lib/scheduling";
@@ -21,11 +22,10 @@ import { useUi } from "@/store/ui";
 import { DayBoard } from "./day-board";
 
 const PERIOD_LABEL = { today: "today", week: "this week", month: "this month", custom: "in this range" };
-const COMPARE = { today: "yesterday", week: "the days before", month: "the days before", custom: "the days before" };
+const COMPARE = { week: "the days before", month: "the days before", custom: "the days before" };
 
 export function DashboardPage() {
   const open = useUi((s) => s.open);
-  const branch = useLookup("branches")(useBranchId());
   const { period, range, control } = usePeriod();
   const days = useDays();
   const now = within(days, range);
@@ -40,30 +40,29 @@ export function DashboardPage() {
 
   const diff = (key: Parameters<typeof sum>[1], goodUp = true, money = false): Pick<Kpi, "note" | "tone"> => {
     const d = sum(now, key) - sum(last, key);
+    // Today is not over, so it is not judged against a whole day.
+    if (period === "today") return { note: `${money ? inr(sum(last, key)) : num(sum(last, key))} in all yesterday` };
     if (!d) return { note: `Same as ${COMPARE[period]}` };
     return { note: `${money ? inr(Math.abs(d)) : num(Math.abs(d))} ${d > 0 ? "more" : "fewer"} than ${COMPARE[period]}`.replace("fewer", money ? "less" : "fewer"), tone: d > 0 === goodUp ? "good" : "bad" };
   };
   const booked = sum(now, "booked");
+  const trend = (key: Parameters<typeof sum>[1]) => within(days, { from: addDays(today(), -13), to: today() }).map((d) => d[key]);
 
   if (!doctors.length && !patients.length) return <FirstSteps name={name} />;
   return (
-    <Page
-      title={name}
-      description={`${branch?.name ?? "All branches"}, ${fmtWeekday(today())}. ${doctors.filter((d) => dayState(d, today()).open).length} of ${doctors.length} doctors are in.`}
-      actions={can("appointments.create") && <Button variant="primary" icon="plus" onClick={() => open({ kind: "new-appointment" })}>Book appointment</Button>}
-    >
+    <Home actions={can("appointments.create") && <Button variant="primary" icon="plus" onClick={() => open({ kind: "new-appointment" })}>Book appointment</Button>}>
       <OldDemoNotice />
       <div className="grid gap-4">
         {control}
         <Kpis items={[
-          { label: `Appointments ${when}`, value: num(booked), ...diff("booked") },
+          { label: `Appointments ${when}`, value: num(booked), trend: trend("booked"), ...diff("booked") },
           { label: "Confirmed", value: num(sum(now, "completed")), note: `${pct(sum(now, "completed"), booked)} of bookings`, hint: "Includes visits that are checked in or completed." },
           { label: "Pending", value: num(sum(now, "pending")), note: "Waiting for confirmation" },
-          { label: "Cancelled", value: num(sum(now, "cancelled")), ...diff("cancelled", false) },
+          { label: "Cancelled", value: num(sum(now, "cancelled")), trend: trend("cancelled"), ...diff("cancelled", false) },
           { label: "Registered patients", value: num(patients.length), note: `${patients.filter((p) => p.registeredOn >= range.from && p.registeredOn <= range.to).length} new ${when}` },
           { label: "Available doctors", value: `${available} of ${doctors.length}`, note: "With free slots today" },
-          ...(can("reports.finance") ? [{ label: `Revenue ${when}`, value: inr(sum(now, "revenue")), ...diff("revenue", true, true) }] : []),
-          { label: "Booked by AI", value: num(sum(now, "aiBooked")), note: `${pct(sum(now, "aiBooked"), booked)} of bookings` },
+          ...(can("reports.finance") ? [{ label: `Revenue ${when}`, value: inr(sum(now, "revenue")), trend: trend("revenue"), ...diff("revenue", true, true) }] : []),
+          { label: "Booked by AI", value: num(sum(now, "aiBooked")), trend: trend("aiBooked"), note: `${pct(sum(now, "aiBooked"), booked)} of bookings` },
         ]} />
       </div>
 
@@ -87,7 +86,7 @@ export function DashboardPage() {
       </div>
       <WeeklyVisits days={days} />
       <p className="m-0"><GoTo screen="analytics">Open hospital analytics</GoTo></p>
-    </Page>
+    </Home>
   );
 }
 

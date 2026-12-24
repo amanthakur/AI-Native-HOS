@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { BarChart, BarList, Button, DonutChart, EmptyState, LineChart, Table, toast } from "neev";
+import { Home } from "@/components/home/home";
 import { BillingPage } from "@/components/billing/billing-page";
 import { InvoicesTable } from "@/components/billing/invoices-table";
 import { GoTo } from "@/components/ui/go-to";
@@ -41,7 +42,7 @@ export function FinanceDashboard() {
   const overdue = open.filter((i) => paymentStatus(i) === "Overdue");
   const todays = payments.filter((p) => dayOfPayment(p) === today());
   return (
-    <Page title="Finance" description={`Collections and dues for ${fmtDate(today())}. No payment gateway is connected.`}>
+    <Home>
       <Kpis columns={5} items={[
         { label: "Collected today", value: inr(total(todays)), note: plural(todays.length, "payment") },
         { label: "Revenue, 30 days", value: inr(sum(days, "revenue")), note: "Sample totals, plus today" },
@@ -64,7 +65,7 @@ export function FinanceDashboard() {
           <ul className="rows">{payments.slice(0, 5).map((p) => <li key={p.id}><span className="grid min-w-0 flex-1">{p.patientName}<small className="quiet">{p.method}, {fmtDateTime(p.at)}</small></span><span className="num font-medium">{inr(p.amount)}</span></li>)}</ul>
         </Section>
       </div>
-    </Page>
+    </Home>
   );
 }
 

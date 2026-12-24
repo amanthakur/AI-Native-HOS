@@ -2,12 +2,14 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { Avatar, Icon, PageHeader, Skeleton, Tooltip, type IconSource } from "neev";
+import { PageHint } from "@/components/assistant/hint";
 
 /** The heading and content of one page. */
 export function Page({ title, description, actions, narrow, children }: { title: string; description?: ReactNode; actions?: ReactNode; narrow?: boolean; children: ReactNode }) {
   return (
     <div className={narrow ? "page page--narrow" : "page"}>
       <PageHeader title={title} description={description} actions={actions} />
+      <PageHint />
       {children}
     </div>
   );
@@ -29,9 +31,16 @@ export function Section({ title, description, action, className, children }: { t
   );
 }
 
-export type Kpi = { label: string; value: ReactNode; note?: ReactNode; tone?: "good" | "bad"; hint?: string; icon?: IconSource };
+export type Kpi = { /** The last days, oldest first, as a small line. */ trend?: number[]; label: string; value: ReactNode; note?: ReactNode; tone?: "good" | "bad"; hint?: string; icon?: IconSource };
 
-/** Key figures in one framed grid. */
+/** The shape of a figure over time. The number and its note say the same in words. */
+function Spark({ points }: { points: number[] }) {
+  const [low, high] = [Math.min(...points), Math.max(...points)];
+  const at = points.map((v, i) => `${((i / (points.length - 1)) * 96 + 2).toFixed(1)},${(26 - ((v - low) / (high - low || 1)) * 22).toFixed(1)}`);
+  return <svg className="spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><polyline points={at.join(" ")} vectorEffect="non-scaling-stroke" /></svg>;
+}
+
+/** Key figures, a card for each. */
 export function Kpis({ items, columns = 4, label = "Key figures" }: { items: Kpi[]; columns?: number; label?: string }) {
   return (
     <section className="kpis" aria-label={label} style={{ "--cols": columns } as CSSProperties}>
@@ -49,6 +58,7 @@ export function Kpis({ items, columns = 4, label = "Key figures" }: { items: Kpi
             )}
           </div>
           <div className="kpi__value">{k.value}</div>
+          {k.trend && <Spark points={k.trend} />}
           {k.note && <div className="kpi__note" data-tone={k.tone}>{k.note}</div>}
         </div>
       ))}

@@ -2,13 +2,14 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Avatar, Button, ChipGroup, CounterLabel, Drawer, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, EmptyState, Icon, SearchField, SectionMessage, SegmentedControl, Textarea, toast } from "neev";
+import { AiSuggestion, Avatar, Button, ChipGroup, CounterLabel, Drawer, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, EmptyState, Icon, SearchField, SectionMessage, SegmentedControl, Textarea, toast } from "neev";
+import { draftReply } from "@/lib/assistant/briefing";
 import { useCan, useLink } from "@/hooks/use-session";
 import { PatientCard } from "@/components/patients/patient-card";
 import { Section } from "@/components/ui/layout";
 import { StatusBadge } from "@/components/ui/status";
 import { matches } from "@/components/ui/toolbar";
-import { useBranchList, useList, useLookup } from "@/hooks/use-data";
+import { useBranchList, useList, useLookup, useSettings } from "@/hooks/use-data";
 import { api } from "@/lib/api";
 import { addNote, assignTo, patientSays, returnToAi, sendReply, setStatus, takeOver } from "@/lib/services/conversations";
 import { fmtStamp, fmtTime, fmtWeekday } from "@/lib/utils/format";
@@ -54,7 +55,7 @@ export function ConversationsPage() {
                   <span className="grid min-w-0">
                     <span className="thread__name">{c.name}</span>
                     <span className="thread__preview">{last?.from === "ai" ? "AI: " : last?.from === "human" ? "You: " : ""}{last?.text}</span>
-                    <span className="mt-0.5 flex items-center gap-2 text-xs text-ink-3">{c.handler === "ai" ? <><Icon name="spark" className="text-accent" />AI Receptionist</> : <><Icon name="user" />{c.assignee ?? "Not assigned"}</>}</span>
+                    <span className="mt-0.5 flex items-center gap-2 text-xs text-ink-2">{c.handler === "ai" ? <><Icon name="spark" className="text-accent" />AI Receptionist</> : <><Icon name="user" />{c.assignee ?? "Not assigned"}</>}</span>
                   </span>
                   <span className="thread__meta">{fmtStamp(lastAt(c))}{c.status === "Human handoff" && <span className="text-danger">Handoff</span>}<CounterLabel count={c.unread} hideZero tone="accent" label="unread" /></span>
                 </button>
@@ -136,6 +137,7 @@ function Composer({ conversation: c, onPatient }: { conversation: Conversation; 
           <Button size="sm" icon="spark" onClick={() => { void returnToAi(c.id); toast("Returned to the AI Receptionist"); }}>Return to AI</Button>
         </div>
       )}
+      {!ai && active === "reply" && !text && <Draft key={c.messages.length} conversation={c} onUse={setText} />}
       <SegmentedControl size="sm" label="What to write" value={active} onValueChange={setMode} options={[{ value: "reply", label: "Reply", disabled: ai }, { value: "note", label: "Internal note" }, { value: "patient", label: "Play the patient" }]} />
       <div className="chat__compose">
         <Textarea aria-label={label} rows={1} value={text} placeholder={active === "note" ? "Only your team sees this" : active === "patient" ? "Type what the patient would say" : "Write a reply"} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
@@ -145,6 +147,15 @@ function Composer({ conversation: c, onPatient }: { conversation: Conversation; 
       <span className="quiet">Demo inbox. Nothing is sent on WhatsApp.</span>
     </footer>
   );
+}
+
+/** A first draft from the assistant. It only fills the box: a person reads it and presses Send. */
+function Draft({ conversation: c, onUse }: { conversation: Conversation; onUse: (text: string) => void }) {
+  const { name } = useSettings().hospital;
+  const [closed, setClosed] = useState(false);
+  if (closed || c.status === "Resolved" || c.messages.findLast((m) => m.from === "patient" || m.from === "human")?.from !== "patient") return null;
+  const text = draftReply(c, name);
+  return <AiSuggestion title="Suggested reply" acceptLabel="Use this draft" discardLabel="Dismiss" onAccept={() => onUse(text)} onDiscard={() => setClosed(true)}>{text}</AiSuggestion>;
 }
 
 function Details({ conversation: c }: { conversation: Conversation }) {

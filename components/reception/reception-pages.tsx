@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, DatePicker, EmptyState, RelativeTime, Tag, toast } from "neev";
+import { Home } from "@/components/home/home";
 import { VisitRows } from "@/components/appointments/visit-rows";
 import { DayBoard } from "@/components/dashboard/day-board";
 import { DoctorCard, todayStatus } from "@/components/doctors/doctors-page";
@@ -16,7 +17,7 @@ import { api } from "@/lib/api";
 import { dayState, freeSlots } from "@/lib/scheduling";
 import { checkIn } from "@/lib/services/clinical";
 import { addDays, today } from "@/lib/utils/dates";
-import { fmtTime, fmtWeekday, num, plural } from "@/lib/utils/format";
+import { fmtTime, fmtWeekday, num } from "@/lib/utils/format";
 import { useUi } from "@/store/ui";
 import type { Appointment } from "@/types";
 
@@ -66,7 +67,7 @@ export function ReceptionDashboard() {
   const free = doctors.filter((d) => dayState(d, today()).open && freeSlots(d, today(), busy).length);
   const recent = [...all].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
   return (
-    <Page title="Front desk" description={`${fmtWeekday(today())}. ${plural(free.length, "doctor")} with free slots today.`} actions={<>{can("patients.create") && <Button icon="user" onClick={() => open({ kind: "register-patient" })}>Register patient</Button>}{can("appointments.create") && <Button variant="primary" icon="plus" onClick={() => open({ kind: "new-appointment" })}>Book appointment</Button>}</>}>
+    <Home actions={<>{can("patients.create") && <Button icon="user" onClick={() => open({ kind: "register-patient" })}>Register patient</Button>}{can("appointments.create") && <Button variant="primary" icon="plus" onClick={() => open({ kind: "new-appointment" })}>Book appointment</Button>}</>}>
       <Kpis columns={6} items={[
         { label: "Appointments today", value: num(now.filter((a) => a.status !== "Cancelled").length) },
         { label: "Waiting", value: num(now.filter((a) => a.status === "Checked in").length), note: "In the waiting room" },
@@ -83,7 +84,7 @@ export function ReceptionDashboard() {
       </div>
       <Section title="Free slots now" description="Press a free slot to book it." action={<GoTo screen="doctor-availability">All doctors</GoTo>}><DayBoard doctors={free.slice(0, 5)} /></Section>
       <Section title="Just booked"><ul className="rows">{recent.map((a) => <li key={a.id}><button type="button" className="records__open min-w-0 flex-1" onClick={() => open({ kind: "view-appointment", id: a.id })}><Person name={a.patientName} detail={`${fmtWeekday(a.date)} at ${fmtTime(a.time)}, through ${a.source}`} /></button><span className="quiet"><RelativeTime date={a.createdAt} locale="en-IN" /></span></li>)}</ul></Section>
-    </Page>
+    </Home>
   );
 }
 

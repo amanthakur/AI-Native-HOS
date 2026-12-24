@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, EmptyState, toast } from "neev";
+import { Home } from "@/components/home/home";
 import { VisitRows } from "@/components/appointments/visit-rows";
 import { VitalsForm } from "@/components/clinical/patient-clinical";
 import { FollowUpRows, TaskRows, useMyTasks } from "@/components/clinical/task-pages";
@@ -15,7 +16,7 @@ import { useList, useLookup } from "@/hooks/use-data";
 import { useCan, useSession } from "@/hooks/use-session";
 import { askForStock } from "@/lib/services/supply";
 import { toISO, today } from "@/lib/utils/dates";
-import { fmtDateTime, fmtTime, fmtWeekday, num } from "@/lib/utils/format";
+import { fmtDateTime, fmtTime, num } from "@/lib/utils/format";
 import { stockRequestSchema } from "@/lib/validations";
 import type { Appointment, Patient, Vitals } from "@/types";
 
@@ -38,7 +39,7 @@ export function NurseDashboard() {
   const [asking, setAsking] = useState(false);
   const left = mine.filter((t) => !t.done);
   return (
-    <Page title="My patients today" description={`${fmtWeekday(today())}. You see only the patients assigned to you.`} actions={can("inventory.request") && <Button icon="box" onClick={() => setAsking(true)}>Request supplies</Button>}>
+    <Home actions={can("inventory.request") && <Button icon="box" onClick={() => setAsking(true)}>Request supplies</Button>}>
       <Kpis columns={5} items={[
         { label: "Assigned patients", value: num(patients.length) },
         { label: "Visits today", value: num(visits.length) },
@@ -57,7 +58,7 @@ export function NurseDashboard() {
       </Section>
       {recording && patient(recording.patientId) && <VitalsForm patient={patient(recording.patientId)!} visit={recording} onClose={() => setRecording(null)} />}
       {asking && <SupplyForm onClose={() => setAsking(false)} />}
-    </Page>
+    </Home>
   );
 }
 

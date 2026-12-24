@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useController, useFormContext, useWatch } from "react-hook-form";
 import { Avatar, Button, EmptyState, Icon, SectionMessage, Tabs, TabsList, TabsPanel, TabsTrigger, Textarea, formatBytes, toast, useConfirm } from "neev";
+import { Home } from "@/components/home/home";
 import { RescheduleDialog } from "@/components/appointments/appointment-dialogs";
 import { SlotPicker } from "@/components/appointments/slot-picker";
 import { InvoicesTable } from "@/components/billing/invoices-table";
@@ -36,14 +37,13 @@ export function PortalDashboard() {
   const due = useList("invoices").reduce((n, i) => n + invoiceDue(i), 0);
   const doctor = useLookup("doctors");
   const chat = useList("conversations")[0];
-  const settings = useSettings();
   if (!me) return <NoRecord />;
   const upcoming = visits.filter(active).sort(soonest);
   const past = visits.filter((a) => !active(a)).sort((a, b) => soonest(b, a));
   const mine = [...new Set(visits.map((a) => a.doctorId))].map(doctor).filter((d): d is NonNullable<typeof d> => !!d);
   const last = chat?.messages.findLast((m) => m.from === "ai" || m.from === "human");
   return (
-    <Page title={`Hello, ${me.name.split(" ")[0]}`} description={settings.hospital.name} actions={<Button variant="primary" icon="plus" onClick={() => go("portal-book")}>Book a visit</Button>}>
+    <Home actions={<Button variant="primary" icon="plus" onClick={() => go("portal-book")}>Book a visit</Button>}>
       {upcoming[0] ? <NextVisit visit={upcoming[0]} /> : <div className="panel"><EmptyState icon="calendar" title="No visit booked" description="Choose a department, a doctor and a time that suits you." action={<Button variant="primary" onClick={() => go("portal-book")}>Book a visit</Button>} /></div>}
       <Kpis columns={3} items={[
         { label: "Upcoming visits", value: upcoming.length, note: <GoTo className="text-accent hover:underline" screen="portal-appointments">See all</GoTo> },
@@ -60,7 +60,7 @@ export function PortalDashboard() {
         <Section title="Past visits" action={<GoTo screen="portal-appointments">See all</GoTo>}><VisitList visits={past.slice(0, 4)} empty="No past visits yet" /></Section>
         <Prescriptions limit={2} />
       </div>
-    </Page>
+    </Home>
   );
 }
 

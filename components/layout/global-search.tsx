@@ -7,6 +7,7 @@ import { matches } from "@/components/ui/toolbar";
 import { useList, useLookup } from "@/hooks/use-data";
 import { fmtTime, fmtWeekday } from "@/lib/utils/format";
 import { useUi } from "@/store/ui";
+import { useAsk } from "@/hooks/use-assistant";
 import { useLink } from "@/hooks/use-session";
 import { mayOpen, routesOf } from "@/lib/routes/registry";
 import type { Session } from "@/store/session";
@@ -15,6 +16,7 @@ import type { Session } from "@/store/session";
 export function GlobalSearch({ open, onOpenChange, session }: { open: boolean; onOpenChange: (open: boolean) => void; session: Session }) {
   const router = useRouter();
   const link = useLink();
+  const ask = useAsk();
   const show = useUi((s) => s.open);
   const [query, setQuery] = useState("");
   const [patients, doctors, appointments] = [useList("patients"), useList("doctors"), useList("appointments")];
@@ -29,7 +31,7 @@ export function GlobalSearch({ open, onOpenChange, session }: { open: boolean; o
       ...(link("receptionist") ? [{ id: "try-ai", label: "Try the AI Receptionist", icon: "spark" as const, onSelect: () => router.push(link("receptionist")!) }] : []),
     ];
     const pages = routesOf(area).filter((r) => (r.icon || r.screen === "settings") && mayOpen(r, session.base, can)).map((r) => ({ id: r.path, label: r.icon ? r.title : `Settings: ${r.title}`, icon: r.icon ?? ("settings" as const), onSelect: () => router.push(`/${area}/${r.path}`) }));
-    const found: CommandGroup[] = [{ title: "Actions", items: actions.filter((a) => matches(query, a.label)) }];
+    const found: CommandGroup[] = [...(query.trim().length > 2 ? [{ title: "Assistant", items: [{ id: "ask", label: `Ask: “${query.trim()}”`, icon: "spark" as const, onSelect: () => ask(query) }] }] : []), { title: "Actions", items: actions.filter((a) => matches(query, a.label)) }];
     if (query.trim() && session.base !== "patient") {
       found.push(
         { title: "Patients", items: !link("patient-profile") ? [] : patients.filter((p) => matches(query, p.name, p.phone, p.id)).slice(0, 5).map((p) => ({ id: p.id, label: p.name, description: `${p.id} · ${p.phone}`, icon: "user" as const, onSelect: to(link("patient-profile", { id: p.id }))! })) },
@@ -39,7 +41,7 @@ export function GlobalSearch({ open, onOpenChange, session }: { open: boolean; o
     }
     found.push({ title: "Pages", items: pages.filter((p) => matches(query, p.label)) });
     return found.filter((g) => g.items.length);
-  }, [query, patients, doctors, appointments, doctor, router, show, link, session]);
+  }, [query, patients, doctors, appointments, doctor, router, show, link, session, ask]);
 
   return (
     <CommandMenu
@@ -48,7 +50,7 @@ export function GlobalSearch({ open, onOpenChange, session }: { open: boolean; o
       onOpenChange={(o) => { onOpenChange(o); setQuery(""); }}
       onSearch={setQuery}
       label="Search Hospital OS"
-      placeholder="Search patients, doctors, bookings and pages"
+      placeholder="Search, or type a question for the assistant"
       empty={(q) => `Nothing matches “${q}”. Try a name, a phone number or a booking reference.`}
     />
   );

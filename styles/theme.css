@@ -7,6 +7,17 @@
   --nv-primary-hover: #005d6d;
   --nv-primary-container: #d5f1f8;
   --nv-on-primary-container: #00414d;
+  --canvas: #edf3f4; /* the desk that cards lie on */
+  --card-radius: 18px;
+  --card-shadow: 0 0 0 1px rgb(0 65 77 / 0.05), 0 1px 2px rgb(0 41 50 / 0.04), 0 8px 24px -16px rgb(0 41 50 / 0.14);
+  --deep: #00313b; /* the briefing: theatre green, between cyan 900 and 950 */
+  --deep-2: #004a58;
+  --on-deep: #effbfd; /* 13.6:1 on --deep */
+  --on-deep-2: #a9dbe6; /* 9.3:1 on --deep, 6.6:1 on --deep-2 */
+  --beat: #77d0e6;
+  --nv-surface-sunken: #f3f7f8;
+  --nv-line: #e3eaec;
+  --nv-line-strong: #d0dadd;
   --nv-radius-lg: 14px;
   --nv-radius-xl: 14px;
   --nv-chart-1: #008ba3;
@@ -16,6 +27,20 @@
   --nv-chart-5: #c95290;
 }
 .dark {
+  --canvas: #0a1012;
+  --card-shadow: 0 0 0 1px rgb(180 225 235 / 0.07);
+  --deep: #002932;
+  --deep-2: #003b47;
+  --nv-bg: #0a1012;
+  --nv-surface: #131b1e;
+  --nv-surface-raised: #182226;
+  --nv-surface-hover: #182226;
+  --nv-surface-2: #1b272b;
+  --nv-surface-overlay: #182226;
+  --nv-surface-pressed: #223035;
+  --nv-surface-sunken: #0e1517;
+  --nv-line: #223035;
+  --nv-line-strong: #33444a;
   --nv-accent: #77d0e6; /* cyan 300 */
   --nv-accent-ink: #00171d;
   --nv-accent-soft: #11303a;
@@ -32,7 +57,7 @@
 }
 body {
   margin: 0;
-  background: var(--nv-bg);
+  background: var(--canvas);
   color: var(--nv-ink);
   font: var(--nv-font-body);
 }

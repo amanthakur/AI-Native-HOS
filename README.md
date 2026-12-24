@@ -9,6 +9,21 @@ gateway yet. Every patient, doctor and number is made up.
 
 ![The owner's dashboard: key figures for today and a board of each doctor's slots](docs/assets/dashboard.jpg)
 
+## Built around an assistant
+
+Every role starts from a briefing: what is going on in one sentence, the day as beats, and the few decisions that wait
+for that person. Below it are the figures. The assistant is on every page (**Ask**, or Ctrl/⌘ J, or type a question into search).
+
+- **It prepares, you approve.** "Book Ananya Kulkarni with Dr Sharma on Monday at 11" finds the slot and shows the facts. Nothing is
+  saved until you press the button, and most actions can be undone.
+- **It keeps to your role.** It reads the same limited records as the pages. A receptionist who asks about revenue is told no.
+- **It shows its work.** Each answer says what was read and links to the records.
+- **It gives no medical advice.** Signs of an emergency get 112 and 108, and nothing else.
+
+![The assistant drafting purchase orders beside the owner's home page](docs/assets/assistant.jpg)
+
+It follows rules in `lib/assistant`. **No AI model is connected.** [Connecting an API](docs/API.md) says how to add one.
+
 ## Sign in
 
 Open the login page and press a role. To type it yourself, use one of these with the password **`HospitalDemo`**.
@@ -68,7 +83,9 @@ The build is plain static files, so any host works.
 6. **Hospital Owner.** Approve the refund under Billing. Under Settings, Roles and permissions, make a custom role. Add a user
    with it. Switch to Nirvaah Clinic from the top bar: other patients, other doctors.
 7. Still as the owner, type `/doctor/dashboard` in the address bar. The page refuses, and the refusal is logged.
-8. **SaaS Super Admin.** Open Hospitals, Aarohan Hospitals. Support access waits for the owner to allow it. Then see the audit log.
+8. As any role, press **Ask**. Try "Confirm pending visits" as the receptionist, or "Draft a purchase order for low stock" as the
+   pharmacist, then **Undo**.
+9. **SaaS Super Admin.** Open Hospitals, Aarohan Hospitals. Support access waits for the owner to allow it. Then see the audit log.
 
 To start over, press **Reset demo data** under Settings (owner) or System Settings (super admin).
 
@@ -122,7 +139,8 @@ lib/routes/          every page, and who may open it
 lib/api/             the only way records change; mock and REST versions
 lib/services/        actions that touch several records, such as booking a visit
 lib/scheduling.ts    which slots exist and which are free
-lib/ai/              the scripted receptionist
+lib/ai/              the scripted receptionist, for patients
+lib/assistant/       the assistant for people who sign in: answers, briefings, what it may read
 lib/mock-data/       two demo hospitals and the platform
 lib/validations/     Zod schemas for every form
 store/               Zustand: records, the session, and what is open on screen
@@ -137,6 +155,7 @@ types/               the shape of every record
 ## Limits of this phase
 
 - Sign-in is a demo with one shared password. Roles are enforced in the browser only, which stops nobody with developer tools.
+- The assistant follows rules, and says so. It understands the requests it suggests and close variations.
 - The AI Receptionist follows a script. It understands common phrasings in English and
   Hindi, not free conversation.
 - Totals before today are sample figures. They are not the sum of the records in the app.

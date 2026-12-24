@@ -60,13 +60,12 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0 clamp(1rem, 3vw, 2.25rem);
-  border-bottom: 1px solid var(--nv-line);
-  background: var(--nv-glass);
+  background: color-mix(in srgb, var(--canvas) 86%, transparent);
   backdrop-filter: blur(14px);
 }
 @media (prefers-reduced-transparency: reduce) {
   .topline {
-    background: var(--nv-bg);
+    background: var(--canvas);
     backdrop-filter: none;
   }
 }
@@ -269,4 +268,20 @@ main .page {
 }
 .auth .form__actions > button[type="submit"] {
   flex: 1;
+}
+.role-pick__icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--nv-surface);
+  color: var(--nv-accent);
+}
+@media (max-width: 380px) {
+  .topline {
+    gap: 0.25rem;
+    padding-inline: 0.5rem;
+  }
 }
