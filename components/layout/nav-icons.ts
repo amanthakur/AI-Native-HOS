@@ -1,2 +1,1 @@
-export { agents, bed, building, calendarDays, chats, clipboardList, gauge, invoice, pill, stethoscope, team, workflow } from "neev/icons";
-export { shieldCheck as permission } from "neev/icons";
+export { agents, bed, building, calendarDays, calendarPlus, chats, clipboardCheck, clipboardList, gauge, heartPulse, history, idCard, invoice, listChecks, pill, stethoscope, team, truck, userCheck, wallet, workflow } from "neev/icons";

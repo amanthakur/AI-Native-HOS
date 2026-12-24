@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Avatar, Button, ChipGroup, CounterLabel, Drawer, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, EmptyState, Icon, SearchField, SectionMessage, SegmentedControl, Textarea, toast } from "neev";
+import { useCan, useLink } from "@/hooks/use-session";
 import { PatientCard } from "@/components/patients/patient-card";
 import { Section } from "@/components/ui/layout";
 import { StatusBadge } from "@/components/ui/status";
@@ -20,6 +21,7 @@ const lastAt = (c: Conversation) => c.messages.at(-1)?.at ?? "";
 
 export function ConversationsPage() {
   const router = useRouter();
+  const link = useLink();
   const id = useSearchParams().get("id");
   const list = useBranchList("conversations");
   const [query, setQuery] = useState("");
@@ -30,7 +32,7 @@ export function ConversationsPage() {
   // On a wide screen the first chat opens by itself; a phone shows the list first.
   const current = list.find((c) => c.id === id) ?? shown[0];
   const pick = (c: Conversation | null) => {
-    router.replace(c ? `/conversations?id=${c.id}` : "/conversations", { scroll: false });
+    router.replace(link("conversations", c ? { id: c.id } : undefined)!, { scroll: false });
     if (c?.unread) void api.conversations.update(c.id, { unread: 0 });
   };
 
@@ -71,6 +73,7 @@ export function ConversationsPage() {
 
 function Chat({ conversation: c, onBack, onDetails }: { conversation: Conversation; onBack: () => void; onDetails: () => void }) {
   const staff = useList("staff").filter((s) => s.role === "Receptionist" && s.status === "Active");
+  const reply = useCan()("conversations.reply");
   const [typing, setTyping] = useState(false);
   const say = async (text: string) => {
     setTyping(c.handler === "ai");
@@ -85,18 +88,18 @@ function Chat({ conversation: c, onBack, onDetails }: { conversation: Conversati
           <span className="quiet num">{c.phone}</span>
         </div>
         <span className="hidden sm:block"><StatusBadge status={c.status} /></span>
-        <DropdownMenu>
+        {reply && <DropdownMenu>
           <DropdownMenuTrigger variant="secondary" size="sm" iconEnd="chevron-down">{c.assignee?.split(" ")[0] ?? "Assign"}</DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Assign to</DropdownMenuLabel>
             {staff.map((s) => <DropdownMenuItem key={s.id} icon={s.name === c.assignee ? "check" : "user"} onSelect={() => { void assignTo(c.id, s.name); toast(`Assigned to ${s.name}`); }}>{s.name}</DropdownMenuItem>)}
           </DropdownMenuContent>
-        </DropdownMenu>
-        <Button size="sm" onClick={() => setStatus(c.id, c.status === "Resolved" ? "Open" : "Resolved")}>{c.status === "Resolved" ? "Reopen" : "Resolve"}</Button>
+        </DropdownMenu>}
+        {reply && <Button size="sm" onClick={() => setStatus(c.id, c.status === "Resolved" ? "Open" : "Resolved")}>{c.status === "Resolved" ? "Reopen" : "Resolve"}</Button>}
         <Button className="chat__details" variant="ghost" size="icon" icon="info" aria-label="Patient details" onClick={onDetails} />
       </header>
       <ChatMessages conversation={c} typing={typing} live />
-      <Composer conversation={c} onPatient={say} />
+      {reply && <Composer conversation={c} onPatient={say} />}
     </section>
   );
 }

@@ -2,26 +2,34 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { Avatar, Breadcrumbs, Button, Icon, KeybindingHint, Lozenge, MenuItem, MenuSection, NotificationList, Popup, Select, SidebarTrigger, ThemeToggle, Tooltip } from "neev";
-import { useList } from "@/hooks/use-data";
-import { api } from "@/lib/api";
-import { fmtStamp } from "@/lib/utils/format";
-import { ME, useUi } from "@/store/ui";
+import { Avatar, Breadcrumbs, Button, Dialog, DialogContent, Icon, KeybindingHint, Lozenge, MenuItem, MenuSection, NotificationList, Popup, Select, SidebarTrigger, ThemeToggle, Tooltip, toast, type NotificationItem } from "neev";
+import { building } from "neev/icons";
+import { PlacePicker } from "@/components/auth/place-picker";
+import { useList, useNotices, useSettings } from "@/hooks/use-data";
+import { useGo } from "@/hooks/use-session";
+import { api, audit } from "@/lib/api";
+import { placesOf, signOut } from "@/lib/auth";
+import { addDays, today } from "@/lib/utils/dates";
+import { fmtStamp, fmtTime, fmtWeekday } from "@/lib/utils/format";
+import { switchPlace, useSessionStore, type Session } from "@/store/session";
 import { GlobalSearch } from "./global-search";
-import { crumbsFor } from "./nav";
+import { crumbsFor } from "./crumbs";
 
-export function TopLine() {
+export function TopLine({ session }: { session: Session }) {
   const router = useRouter();
   const pathname = usePathname();
   const [searching, setSearching] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const crumbs = crumbsFor(pathname);
+  const places = placesOf(session.user);
+  const inHospital = !["super_admin", "patient"].includes(session.base);
   return (
     <header className="topline">
       <SidebarTrigger />
       <div className="topline__crumbs">
         <Breadcrumbs items={crumbs.map((c, i) => (c.href && i < crumbs.length - 1 ? { label: c.label, onClick: () => router.push(c.href!) } : { label: c.label }))} />
       </div>
-      <Tooltip content="Every name, number and record here is made up.">
+      <Tooltip content="Every name, number and record here is made up. Demo sign-in is not real security.">
         <span tabIndex={0}><Lozenge tone="warning">Demo</Lozenge></span>
       </Tooltip>
       <button type="button" className="topline__search" onClick={() => setSearching(true)}>
@@ -30,79 +38,116 @@ export function TopLine() {
         <KeybindingHint keys="Mod+K" size="sm" />
       </button>
       <Button className="topline__search-icon" variant="ghost" size="icon" icon="search" aria-label="Search" onClick={() => setSearching(true)} />
-      <BranchSelect className="topline__branch" />
-      <Notifications />
-      <Account />
-      <GlobalSearch open={searching} onOpenChange={setSearching} />
+      {inHospital && places.length > 1 && <HospitalButton onOpen={() => setSwitching(true)} />}
+      {inHospital && <BranchSelect className="topline__branch" session={session} />}
+      {session.base !== "super_admin" && <Notifications session={session} />}
+      <Account session={session} onSwitch={places.length > 1 ? () => setSwitching(true) : undefined} />
+      <GlobalSearch open={searching} onOpenChange={setSearching} session={session} />
+      <Dialog open={switching} onOpenChange={setSwitching}>
+        {switching && (
+          <DialogContent size="sm" title="Switch hospital or branch" description="Only the places you are assigned to.">
+            <PlacePicker user={session.user} start={{ hospitalId: session.hospitalId, branchId: session.branchId }} submitLabel="Switch" onPick={(hospitalId, branchId) => {
+              setSwitching(false);
+              if (hospitalId !== session.hospitalId) {
+                router.push(session.home);
+                void audit("Switched hospital", hospitalId, "Access");
+              }
+              switchPlace(hospitalId, branchId);
+              toast.success("Switched", { description: places.find((p) => p.hospital.id === hospitalId)?.hospital.name });
+            }} />
+          </DialogContent>
+        )}
+      </Dialog>
     </header>
   );
 }
 
-export function BranchSelect({ className }: { className?: string }) {
+function HospitalButton({ onOpen }: { onOpen: () => void }) {
+  const { name } = useSettings().hospital;
+  return <Button className="topline__hospital" icon={building} iconEnd="chevron-down" onClick={onOpen} aria-label={`Hospital: ${name}. Switch`}>{name}</Button>;
+}
+
+export function BranchSelect({ className, session }: { className?: string; session: Session }) {
   const branches = useList("branches");
-  const { branchId, setBranch } = useUi();
+  const setBranch = useSessionStore((s) => s.setBranch);
   return (
-    <Select className={className} aria-label="Branch" value={branchId} onChange={(e) => setBranch(e.target.value)}>
-      <option value="all">All branches</option>
+    <Select className={className} aria-label="Branch" value={branches.length > 1 ? session.branchId : branches[0]?.id} onChange={(e) => setBranch(e.target.value)} disabled={branches.length < 2}>
+      {branches.length > 1 && <option value="all">All my branches</option>}
       {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
     </Select>
   );
 }
 
-function Notifications() {
-  const router = useRouter();
-  const items = useList("notifications");
-  const unread = items.filter((n) => n.unread);
-  const read = (id: string) => void api.notifications.update(id, { unread: false });
+/** The hospital's notices, or this person's own reminders when they only see some records. */
+function useBell(session: Session, close: () => void): { items: NotificationItem[]; read: (id: string) => void } {
+  const go = useGo();
+  const notices = useNotices();
+  const visits = useList("appointments");
+  const tasks = useList("clinicalTasks");
+  const open = (...to: Parameters<typeof go>) => () => { close(); go(...to); };
+  if (session.base === "patient")
+    return { read: () => {}, items: visits.filter((a) => a.date >= today() && a.date <= addDays(today(), 7) && (a.status === "Confirmed" || a.status === "Pending")).map((a) => ({ id: a.id, icon: "calendar", tone: "info", unread: true, title: `Visit on ${fmtWeekday(a.date)}`, body: `${fmtTime(a.time)}. Reference ${a.id}.`, time: "Reminder", onClick: open("portal-appointments") })) };
+  if (session.base === "doctor" || session.base === "nurse")
+    return { read: () => {}, items: tasks.filter((t) => !t.done && [session.user.doctorId, session.user.staffId].includes(t.assigneeId)).map((t) => ({ id: t.id, icon: "check-circle", tone: t.priority === "Urgent" ? "warning" : "neutral", unread: t.priority === "Urgent", title: t.title, body: `Due ${fmtStamp(t.dueAt)}`, time: "Task", onClick: open("clinical-tasks") })) };
+  return {
+    read: (id) => void api.notifications.update(id, { unread: false }),
+    items: notices.map((n) => ({ id: n.id, title: n.title, body: n.body, time: fmtStamp(n.at), unread: n.unread, tone: n.tone, icon: n.tone === "danger" ? "alert-circle" : n.tone === "warning" ? "alert" : "bell", onClick: open(n.link.screen, n.link.params) })),
+  };
+}
+
+function Bell({ session, close }: { session: Session; close: () => void }) {
+  const { items, read } = useBell(session, close);
+  return (
+    <div className="w-[min(23rem,calc(100vw-2rem))]">
+      <NotificationList items={items} onOpen={read} onMarkAllRead={() => items.filter((n) => n.unread).forEach((n) => read(n.id))} />
+    </div>
+  );
+}
+
+function Notifications({ session }: { session: Session }) {
+  const unread = useBell(session, () => {}).items.filter((n) => n.unread).length;
   return (
     <Popup
       label="Notifications"
       placement={{ side: "bottom", align: "end" }}
       trigger={(p) => (
         <span className="bell">
-          <Button {...p} variant="ghost" size="icon" icon="bell" aria-label={unread.length ? `Notifications, ${unread.length} unread` : "Notifications"} />
-          {unread.length > 0 && <span className="bell__dot" aria-hidden="true" />}
+          <Button {...p} variant="ghost" size="icon" icon="bell" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} />
+          {unread > 0 && <span className="bell__dot" aria-hidden="true" />}
         </span>
       )}
     >
-      {(close) => (
-        <div className="w-[min(23rem,calc(100vw-2rem))]">
-          <NotificationList
-            items={items.map((n) => ({
-              id: n.id, title: n.title, body: n.body, time: fmtStamp(n.at), unread: n.unread, tone: n.tone, icon: n.tone === "danger" ? "alert-circle" : n.tone === "warning" ? "alert" : "bell",
-              onClick: () => { close(); router.push(n.href); },
-            }))}
-            onOpen={read}
-            onMarkAllRead={() => unread.forEach((n) => read(n.id))}
-          />
-        </div>
-      )}
+      {(close) => <Bell session={session} close={close} />}
     </Popup>
   );
 }
 
-function Account() {
+function Account({ session, onSwitch }: { session: Session; onSwitch?: () => void }) {
   const router = useRouter();
+  const go = useGo();
+  const { user, base } = session;
   return (
     <Popup
       label="Your account"
       placement={{ side: "bottom", align: "end" }}
-      trigger={(p) => <button {...p} type="button" className="avatar-button" aria-label={`Account, ${ME.name}`}><Avatar name={ME.name} size="sm" decorative /></button>}
+      trigger={(p) => <button {...p} type="button" className="avatar-button" aria-label={`Account, ${user.name}, ${session.roleName}`}><Avatar name={user.name.replace("Dr. ", "")} size="sm" decorative /></button>}
     >
       {(close) => {
-        const go = (href: string) => () => { close(); router.push(href); };
+        const then = (run: () => void) => () => { close(); run(); };
         return (
           <div className="grid w-64 gap-3 p-2">
             <div className="grid px-2 pt-1">
-              <strong className="font-medium">{ME.name}</strong>
-              <span className="text-sm text-ink-3">{ME.role}</span>
+              <strong className="font-medium">{user.name}</strong>
+              <span className="text-sm text-ink-3">{session.roleName}</span>
             </div>
-            <div className="px-2 min-[761px]:hidden"><BranchSelect /></div>
+            {base !== "super_admin" && base !== "patient" && <div className="px-2 min-[761px]:hidden"><BranchSelect session={session} /></div>}
             <div className="px-2"><ThemeToggle showLabels /></div>
             <MenuSection>
-              <MenuItem icon="settings" onClick={go("/settings")}>Hospital settings</MenuItem>
-              <MenuItem icon="bell" onClick={go("/settings/notifications")}>Notification settings</MenuItem>
-              <MenuItem icon="logout" onClick={go("/login")}>Sign out</MenuItem>
+              {onSwitch && <MenuItem icon="refresh" onClick={then(onSwitch)}>Switch hospital</MenuItem>}
+              {session.can("settings.view") && <MenuItem icon="settings" onClick={then(() => go("settings"))}>Hospital settings</MenuItem>}
+              {base === "doctor" && <MenuItem icon="user" onClick={then(() => go("my-doctor-profile"))}>My profile</MenuItem>}
+              {base === "patient" && <MenuItem icon="user" onClick={then(() => go("portal-profile"))}>My profile</MenuItem>}
+              <MenuItem icon="logout" onClick={then(() => { signOut(); router.push("/login"); })}>Sign out</MenuItem>
             </MenuSection>
           </div>
         );

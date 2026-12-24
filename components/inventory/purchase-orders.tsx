@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { Button, Drawer, toast } from "neev";
+import { useCan } from "@/hooks/use-session";
 import { DateField, FormDialog, FormGrid, NumberInput, SelectField, toOptions } from "@/components/ui/form";
 import { Facts } from "@/components/ui/layout";
 import { RecordTable, type Col } from "@/components/ui/record-table";
@@ -14,12 +15,13 @@ import { receiveOrder } from "@/lib/services/operations";
 import { addDays, today } from "@/lib/utils/dates";
 import { fmtDate, inr, num, plural } from "@/lib/utils/format";
 import { orderSchema } from "@/lib/validations";
-import { ME } from "@/store/ui";
+import { myName } from "@/store/session";
 import type { PurchaseOrder } from "@/types";
 
 const total = (o: PurchaseOrder) => o.items.reduce((n, i) => n + i.quantity * i.price, 0);
 
 export function PurchaseOrders() {
+  const manage = useCan()("inventory.manage_purchase_orders");
   const orders = useList("purchaseOrders");
   const supplier = useLookup("suppliers");
   const [creating, setCreating] = useState(false);
@@ -37,13 +39,13 @@ export function PurchaseOrders() {
 
   return (
     <div className="grid gap-4">
-      <div className="flex justify-end"><Button icon="plus" onClick={() => setCreating(true)}>New purchase order</Button></div>
+      {manage && <div className="flex justify-end"><Button icon="plus" onClick={() => setCreating(true)}>New purchase order</Button></div>}
       <RecordTable label="Purchase orders" rows={orders} rowId={(o) => o.id} columns={columns} initialSort={{ id: "id", desc: true }} onOpen={(o) => setOpenId(o.id)} />
       {creating && <OrderForm onClose={() => setCreating(false)} />}
       {current && (
         <Drawer
           open onOpenChange={(o) => !o && setOpenId(undefined)} title={current.id} description={supplier(current.supplierId)?.name}
-          footer={current.status === "Draft" ? <div className="flex gap-2"><Button variant="primary" onClick={() => set(current, "Ordered", "Marked as ordered")}>Mark as ordered</Button><Button onClick={() => set(current, "Cancelled", "Order cancelled")}>Cancel order</Button></div>
+          footer={!manage ? undefined : current.status === "Draft" ? <div className="flex gap-2"><Button variant="primary" onClick={() => set(current, "Ordered", "Marked as ordered")}>Mark as ordered</Button><Button onClick={() => set(current, "Cancelled", "Order cancelled")}>Cancel order</Button></div>
             : current.status === "Ordered" ? <div className="flex gap-2"><Button variant="primary" onClick={async () => { await receiveOrder(current); toast.success("Stock added", { description: `${plural(current.items.length, "product")} from ${current.id}` }); }}>Receive stock</Button><Button onClick={() => set(current, "Cancelled", "Order cancelled")}>Cancel order</Button></div> : undefined}
         >
           <div className="grid gap-6">
@@ -66,7 +68,7 @@ function OrderForm({ onClose }: { onClose: () => void }) {
     <FormDialog
       open onClose={onClose} title="New purchase order" description="Saved as a draft. Demo orders are not sent to anyone." schema={orderSchema} defaults={{ supplierId: "", expectedOn: addDays(today(), 3), items: [] }} submitLabel="Save draft"
       onSubmit={async (v) => {
-        const saved = await api.purchaseOrders.create({ ...v, status: "Draft", createdOn: today(), createdBy: ME.name, items: v.items.map((i) => { const p = products.find((x) => x.id === i.productId)!; return { ...i, name: p.name, price: p.purchasePrice }; }) });
+        const saved = await api.purchaseOrders.create({ ...v, status: "Draft", createdOn: today(), createdBy: myName(), items: v.items.map((i) => { const p = products.find((x) => x.id === i.productId)!; return { ...i, name: p.name, price: p.purchasePrice }; }) });
         toast.success(`Saved ${saved.id}`, { description: "Open it to mark it as ordered." });
       }}
     >

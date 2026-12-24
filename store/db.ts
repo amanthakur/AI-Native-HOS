@@ -8,7 +8,7 @@ import { createDataset, type Dataset } from "@/lib/mock-data";
 type Db = Dataset & { ready: boolean };
 const empty = { seededOn: "", ready: false } as unknown as Db;
 
-export const STORAGE_KEY = "hospital-os-demo-v1";
+export const STORAGE_KEY = "hospital-os-demo-v2";
 
 export const useDb = create<Db>()(
   persist(() => empty, {

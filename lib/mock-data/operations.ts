@@ -31,6 +31,15 @@ const rows: Row[] = [
   ["Cotton roll 500 g", "Consumable", "Konkan Surgicals", 3, 110, 165, 41, 30, 1000],
   ["Digital thermometer", "Device", "Konkan Surgicals", 3, 95, 180, 0, 15, 1500],
   ["Crepe bandage 10 cm", "Consumable", "Konkan Surgicals", 3, 48, 85, 120, 50, 950],
+  // Added after the others, so earlier records keep pointing at the right product.
+  ["Losartan 50 mg, strip of 10", "Tablet", "Neelkanth Pharma", 1, 46, 78, 170, 60, 510],
+  ["Levothyroxine 50 mcg, bottle of 100", "Tablet", "Vaidya Labs", 1, 98, 145, 62, 40, 430],
+  ["Cough syrup 100 ml, sugar free", "Syrup", "Triveni Biotech", 2, 52, 85, 38, 50, 44],
+  ["Ondansetron 4 mg, strip of 10", "Tablet", "Sutra Remedies", 2, 28, 49, 140, 60, 390],
+  ["Tetanus toxoid 0.5 ml", "Injection", "Sutra Remedies", 2, 12, 25, 85, 40, 150],
+  ["Blood pressure monitor", "Equipment", "Konkan Surgicals", 3, 1450, 1950, 6, 4, 1800],
+  ["Wheelchair, folding", "Equipment", "Konkan Surgicals", 3, 5200, 6400, 3, 4, 3600],
+  ["Examination couch cover, pack of 50", "Consumable", "Konkan Surgicals", 3, 340, 450, 22, 15, 1100],
 ];
 
 export const seedProducts = (today: ISODate): Product[] =>
@@ -86,7 +95,8 @@ export function seedInvoices(today: ISODate, now: Date, appointments: Appointmen
   return INVOICES.map(([back, paid, method], i) => {
     const visit = visits[i];
     const doctor = doctors.find((d) => d.id === visit.doctorId)!;
-    const patient = patients.find((p) => p.id === visit.patientId)!;
+    // Two of them belong to the demo patient account.
+    const patient = i === 3 || i === 10 ? patients[0] : patients.find((p) => p.id === visit.patientId)!;
     const items: InvoiceItem[] = [{ description: `Consultation, ${doctor.name}`, kind: "Consultation", quantity: 1, rate: doctor.fee }, ...EXTRAS[i % EXTRAS.length]];
     const discount = i % 6 === 4 ? 100 : 0;
     const total = items.reduce((t, x) => t + x.quantity * x.rate, 0) - discount;

@@ -1,21 +1,20 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { toast } from "neev";
+import { useGo } from "@/hooks/use-session";
 import { FormDialog, FormGrid, NumberInput, PhoneField, SelectField, TextField, toOptions } from "@/components/ui/form";
-import { useList } from "@/hooks/use-data";
+import { useBranchId, useList } from "@/hooks/use-data";
 import { api } from "@/lib/api";
 import { today } from "@/lib/utils/dates";
 import { patientSchema } from "@/lib/validations";
-import { useUi } from "@/store/ui";
 import type { Patient } from "@/types";
 
 export const BLOOD_GROUPS = ["Not recorded", "A+", "A−", "B+", "B−", "AB+", "AB−", "O+", "O−"];
 
 export function PatientForm({ patient, onClose }: { patient?: Patient; onClose: () => void }) {
-  const router = useRouter();
+  const go = useGo();
   const branches = useList("branches");
-  const branchId = useUi((s) => s.branchId);
+  const branchId = useBranchId();
   const p = patient;
   return (
     <FormDialog
@@ -37,7 +36,7 @@ export function PatientForm({ patient, onClose }: { patient?: Patient; onClose: 
           return;
         }
         const saved = await api.patients.create({ ...values, registeredOn: today(), conditions: [], allergies: [], medications: [], documents: [] });
-        toast.success(`Registered ${saved.name}`, { description: `Patient ID ${saved.id}`, action: { label: "Open profile", onClick: () => router.push(`/patients/profile?id=${saved.id}`) } });
+        toast.success(`Registered ${saved.name}`, { description: `Patient ID ${saved.id}`, action: { label: "Open profile", onClick: () => go("patient-profile", { id: saved.id }) } });
       }}
     >
       <FormGrid>

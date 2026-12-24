@@ -1,13 +1,14 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Avatar, Button, EmptyState, Tabs, TabsList, TabsPanel, TabsTrigger, toast, useConfirm } from "neev";
+import { useCan, useGo, useSession } from "@/hooks/use-session";
 import { AppointmentsTable } from "@/components/appointments/appointments-table";
 import { DateField, FormDialog, FormGrid, SchemaForm, TextField } from "@/components/ui/form";
 import { Facts, Kpis, Section } from "@/components/ui/layout";
 import { StatusBadge } from "@/components/ui/status";
-import { useList, useLookup } from "@/hooks/use-data";
+import { useBusy, useList, useLookup } from "@/hooks/use-data";
 import { api } from "@/lib/api";
 import { dayState, freeSlots, holdsSlot, slotsFor } from "@/lib/scheduling";
 import { addDays, today } from "@/lib/utils/dates";
@@ -19,17 +20,27 @@ import { DoctorForm, HoursFields, hoursOf } from "./doctor-form";
 import { todayStatus, workdays } from "./doctors-page";
 
 export function DoctorProfile() {
-  const router = useRouter();
-  const doctor = useLookup("doctors")(useSearchParams().get("id") ?? undefined);
+  return <DoctorView doctor={useLookup("doctors")(useSearchParams().get("id") ?? undefined)} />;
+}
+
+/** A doctor sees their own profile here, without the parts that belong to administrators. */
+export function MyDoctorProfile() {
+  return <DoctorView mine doctor={useLookup("doctors")(useSession()?.user.doctorId)} />;
+}
+
+function DoctorView({ doctor, mine }: { doctor: Doctor | undefined; mine?: boolean }) {
+  const go = useGo();
+  const can = useCan();
   const department = useLookup("departments")(doctor?.departmentId);
   const branch = useLookup("branches")(doctor?.branchId);
-  const appointments = useList("appointments");
+  const appointments = useBusy();
+  const seen = useList("appointments");
   const open = useUi((s) => s.open);
   const [editing, setEditing] = useState(false);
 
-  if (!doctor) return <div className="page"><EmptyState icon="user" headingLevel={2} title="This doctor is not on the list" description="They may have been removed, or the link is wrong." action={<Button variant="primary" onClick={() => router.push("/doctors")}>See all doctors</Button>} /></div>;
+  if (!doctor) return <div className="page"><EmptyState icon="user" headingLevel={2} title="This doctor is not on the list" description="They may have been removed, or the link is wrong." action={<Button variant="primary" onClick={() => go("doctors")}>See all doctors</Button>} /></div>;
   const d = doctor;
-  const visits = appointments.filter((a) => a.doctorId === d.id);
+  const visits = seen.filter((a) => a.doctorId === d.id);
   const upcoming = visits.filter((a) => a.date >= today() && holdsSlot(a));
   const slots = slotsFor(d, today(), appointments);
 
@@ -41,15 +52,14 @@ export function DoctorProfile() {
           <h1 className="m-0 text-2xl font-medium tracking-tight">{d.name}</h1>
           <p className="m-0 flex flex-wrap items-center gap-x-3 text-ink-2">{d.specialization}, {branch?.name}<StatusBadge status={todayStatus(d)} /></p>
         </div>
-        <Button icon="edit" onClick={() => setEditing(true)}>Edit</Button>
-        <Button variant="primary" icon="plus" onClick={() => open({ kind: "new-appointment", defaults: { doctorId: d.id } })}>Book visit</Button>
+        {can("doctors.edit") && <Button icon="edit" onClick={() => setEditing(true)}>Edit</Button>}
+        {can("appointments.create") && <Button variant="primary" icon="plus" onClick={() => open({ kind: "new-appointment", defaults: { doctorId: d.id } })}>Book visit</Button>}
       </header>
       <Tabs defaultValue="overview" variant="line">
         <TabsList aria-label="Doctor profile">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="appointments">Appointments</TabsTrigger>
-          <TabsTrigger value="schedule">Schedule</TabsTrigger>
-          <TabsTrigger value="leave">Leave</TabsTrigger>
+          {can("doctors.manage_schedule") && !mine && <><TabsTrigger value="schedule">Schedule</TabsTrigger><TabsTrigger value="leave">Leave</TabsTrigger></>}
         </TabsList>
         <TabsPanel value="overview" className="grid gap-8 pt-6">
           <Kpis items={[
@@ -65,13 +75,7 @@ export function DoctorProfile() {
         </TabsPanel>
         <TabsPanel value="appointments" className="pt-6"><AppointmentsTable rows={visits} newestFirst emptyTitle="No visits yet" /></TabsPanel>
         <TabsPanel value="schedule" className="pt-6">
-          <Section title="Weekly schedule" description="Booked visits stay where they are when you change the hours.">
-            <div className="panel max-w-2xl">
-              <SchemaForm key={d.id} stays schema={availabilitySchema} defaults={hoursOf(d)} submitLabel="Save schedule" onSubmit={async (v) => { await api.doctors.update(d.id, { ...v, workingDays: v.workingDays.map(Number), slotMinutes: Number(v.slotMinutes) }); toast.success("Schedule saved"); }}>
-                <FormGrid><HoursFields /></FormGrid>
-              </SchemaForm>
-            </div>
-          </Section>
+          <Schedule doctor={d} />
         </TabsPanel>
         <TabsPanel value="leave" className="pt-6"><Leave doctor={d} /></TabsPanel>
       </Tabs>
@@ -80,8 +84,20 @@ export function DoctorProfile() {
   );
 }
 
-function NextDays({ doctor }: { doctor: Doctor }) {
-  const appointments = useList("appointments");
+export function Schedule({ doctor: d }: { doctor: Doctor }) {
+  return (
+    <Section title="Weekly schedule" description="Booked visits stay where they are when you change the hours.">
+      <div className="panel max-w-2xl">
+        <SchemaForm key={d.id} stays schema={availabilitySchema} defaults={hoursOf(d)} submitLabel="Save schedule" onSubmit={async (v) => { await api.doctors.update(d.id, { ...v, workingDays: v.workingDays.map(Number), slotMinutes: Number(v.slotMinutes) }); toast.success("Schedule saved"); }}>
+          <FormGrid><HoursFields /></FormGrid>
+        </SchemaForm>
+      </div>
+    </Section>
+  );
+}
+
+export function NextDays({ doctor }: { doctor: Doctor }) {
+  const appointments = useBusy();
   return (
     <Section title="Next seven days">
       <ul className="rows">
@@ -103,8 +119,8 @@ function NextDays({ doctor }: { doctor: Doctor }) {
   );
 }
 
-function Leave({ doctor }: { doctor: Doctor }) {
-  const appointments = useList("appointments");
+export function Leave({ doctor }: { doctor: Doctor }) {
+  const appointments = useBusy();
   const [adding, setAdding] = useState(false);
   const [confirm, confirmDialog] = useConfirm();
   const save = (leaves: Doctor["leaves"]) => api.doctors.update(doctor.id, { leaves });

@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { BarList, Button, StageBars, toast } from "neev";
+import { useCan } from "@/hooks/use-session";
+import { RefundQueue } from "@/components/finance/refunds";
 import { DateField, FormDialog, FormGrid, NumberInput, PickerField, SelectField, TextField, toOptions } from "@/components/ui/form";
 import { Kpis, Page, Section } from "@/components/ui/layout";
 import { FilterSelect, matches, Toolbar } from "@/components/ui/toolbar";
@@ -17,6 +19,7 @@ import type { InvoiceItem, PaymentMethod } from "@/types";
 import { InvoicesTable } from "./invoices-table";
 
 export function BillingPage() {
+  const can = useCan();
   const invoices = useBranchList("invoices");
   const settings = useSettings();
   const [creating, setCreating] = useState(false);
@@ -34,8 +37,8 @@ export function BillingPage() {
     <Page
       title="Billing & Payments" description="Invoices and the payments recorded against them. No payment gateway is connected."
       actions={<>
-        <Button icon="download" disabled={!rows.length} onClick={() => { downloadCsv(`invoices-${today()}.csv`, rows.map((i) => ({ Invoice: i.id, Patient: i.patientName, Date: i.date, "Due date": i.dueDate, Total: invoiceTotal(i), Paid: invoicePaid(i), Due: invoiceDue(i), Status: paymentStatus(i) }))); toast.success(`Exported ${plural(rows.length, "invoice")}`); }}>Export</Button>
-        <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>New invoice</Button>
+        {can("billing.export") && <Button icon="download" disabled={!rows.length} onClick={() => { downloadCsv(`invoices-${today()}.csv`, rows.map((i) => ({ Invoice: i.id, Patient: i.patientName, Date: i.date, "Due date": i.dueDate, Total: invoiceTotal(i), Paid: invoicePaid(i), Due: invoiceDue(i), Status: paymentStatus(i) }))); toast.success(`Exported ${plural(rows.length, "invoice")}`); }}>Export</Button>}
+        {can("billing.create") && <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>New invoice</Button>}
       </>}
     >
       <Kpis items={[
@@ -55,12 +58,13 @@ export function BillingPage() {
         </Toolbar>
         <InvoicesTable key={query + status + method} rows={rows} />
       </Section>
+      <RefundQueue />
       {creating && <InvoiceForm onClose={() => setCreating(false)} />}
     </Page>
   );
 }
 
-function InvoiceForm({ onClose }: { onClose: () => void }) {
+export function InvoiceForm({ onClose }: { onClose: () => void }) {
   const patients = useList("patients");
   const settings = useSettings();
   return (

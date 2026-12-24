@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "neev";
-import { useList } from "@/hooks/use-data";
+import { useBusy } from "@/hooks/use-data";
 import { dayState, nextFree, slotsFor } from "@/lib/scheduling";
 import { fmtTime, fmtWeekday } from "@/lib/utils/format";
 import { addDays } from "@/lib/utils/dates";
@@ -14,7 +14,7 @@ type Props = { doctor: Doctor | undefined; date: ISODate; value: Time | ""; onCh
 
 /** Every slot of a doctor's day. Taken ones stay visible, so people see why a time is missing. */
 export function SlotPicker({ doctor, date, value, onChange, onDate, ignoreId }: Props) {
-  const appointments = useList("appointments");
+  const appointments = useBusy();
   if (!doctor || !date) return <p className="quiet m-0">Choose a doctor and a date to see the times.</p>;
 
   const day = dayState(doctor, date);

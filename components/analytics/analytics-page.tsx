@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { AreaChart, BarChart, BarList, Button, DatePicker, LineChart, SegmentedControl, Table, toast } from "neev";
+import { useCan } from "@/hooks/use-session";
 import { Kpis, Page, Section, type Kpi } from "@/components/ui/layout";
 import { useBranchList, useList } from "@/hooks/use-data";
 import { before, sum, useDays, within, type DayTotals, type Range } from "@/hooks/use-totals";
@@ -24,6 +25,8 @@ function points(days: DayTotals[]) {
 }
 
 export function AnalyticsPage() {
+  const can = useCan();
+  const money = can("reports.finance");
   const all = useDays();
   const [span, setSpan] = useState<string>("30");
   const [custom, setCustom] = useState<Range>(() => ({ from: addDays(today(), -59), to: today() }));
@@ -44,7 +47,7 @@ export function AnalyticsPage() {
   const convNow = rate(sum(now, "aiBooked"), sum(now, "aiEnquiries"));
 
   const trend = p.map((x) => ({ date: x.label, booked: sum(x.days, "booked"), completed: sum(x.days, "completed") }));
-  const money = p.map((x) => ({ date: x.label, revenue: sum(x.days, "revenue") }));
+  const income = p.map((x) => ({ date: x.label, revenue: sum(x.days, "revenue") }));
   const cancels = p.map((x) => ({ date: x.label, rate: rate(sum(x.days, "cancelled"), sum(x.days, "booked")) }));
   const conversion = p.map((x) => ({ date: x.label, rate: rate(sum(x.days, "aiBooked"), sum(x.days, "aiEnquiries")) }));
   const chats = p.map((x) => ({ date: x.label, conversations: sum(x.days, "conversations") }));
@@ -53,7 +56,7 @@ export function AnalyticsPage() {
     <Page
       title="Analytics & Reports"
       description="Sample totals up to yesterday, plus today’s live demo records."
-      actions={<Button icon="download" onClick={() => { downloadCsv(`report-${range.from}-to-${range.to}.csv`, now.map((d) => ({ Date: d.date, Booked: d.booked, Completed: d.completed, Cancelled: d.cancelled, "No-show": d.noShow, "Booked by AI": d.aiBooked, Conversations: d.conversations, Revenue: d.revenue }))); toast.success("Report exported", { description: `${length} days, as a CSV file` }); }}>Export report</Button>}
+      actions={can("reports.export") && <Button icon="download" onClick={() => { downloadCsv(`report-${range.from}-to-${range.to}.csv`, now.map((d) => ({ Date: d.date, Booked: d.booked, Completed: d.completed, Cancelled: d.cancelled, "No-show": d.noShow, "Booked by AI": d.aiBooked, Conversations: d.conversations, ...(money && { Revenue: d.revenue }) }))); toast.success("Report exported", { description: `${length} days, as a CSV file` }); }}>Export report</Button>}
     >
       <div className="grid gap-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -62,14 +65,14 @@ export function AnalyticsPage() {
         </div>
         <Kpis items={[
           { label: "Appointments", value: num(sum(now, "booked")), ...change(sum(now, "booked"), sum(last, "booked")) },
-          { label: "Revenue", value: inr(sum(now, "revenue")), ...change(sum(now, "revenue"), sum(last, "revenue")) },
+          ...(money ? [{ label: "Revenue", value: inr(sum(now, "revenue")), ...change(sum(now, "revenue"), sum(last, "revenue")) }] : [{ label: "Conversations", value: num(sum(now, "conversations")), ...change(sum(now, "conversations"), sum(last, "conversations")) }]),
           { label: "Cancellation rate", value: percent(cancelNow), ...change(cancelNow, rate(sum(last, "cancelled"), sum(last, "booked")), false) },
           { label: "AI booking conversion", value: percent(convNow), hint: "Of the patients who asked the AI about a visit, how many booked.", ...change(convNow, rate(sum(last, "aiBooked"), sum(last, "aiEnquiries"))) },
         ]} />
       </div>
       <div className="grid gap-x-10 gap-y-12 xl:grid-cols-2">
         <Chart title="Appointment trend" description={`Booked and completed, ${unit}`} file="appointments" rows={trend}><LineChart data={trend} x="date" title="Appointments" hideCaption area height={240} format={num} series={[{ key: "booked", label: "Booked" }, { key: "completed", label: "Completed", color: "var(--nv-chart-2)" }]} /></Chart>
-        <Chart title="Revenue" description={`Money received, ${unit}`} file="revenue" rows={money}><Amounts data={money} title="Revenue" height={264} format={inr} formatAxis={inrShort} series={[{ key: "revenue", label: "Revenue" }]} /></Chart>
+        {money && <Chart title="Revenue" description={`Money received, ${unit}`} file="revenue" rows={income}><Amounts data={income} title="Revenue" height={264} format={inr} formatAxis={inrShort} series={[{ key: "revenue", label: "Revenue" }]} /></Chart>}
         <Chart title="Cancellation rate" description={`Share of bookings cancelled, ${unit}`} file="cancellations" rows={cancels}><LineChart data={cancels} x="date" title="Cancellation rate" hideCaption height={240} format={percent} series={[{ key: "rate", label: "Cancelled" }]} /></Chart>
         <Chart title="AI booking conversion" description={`Enquiries the AI turned into bookings, ${unit}`} file="ai-conversion" rows={conversion}><LineChart data={conversion} x="date" title="AI booking conversion" hideCaption area height={240} format={percent} series={[{ key: "rate", label: "Booked" }]} /></Chart>
         <Chart title="WhatsApp conversations" description={`Chats, ${unit}`} file="whatsapp" rows={chats}><Amounts data={chats} title="WhatsApp conversations" height={240} format={num} series={[{ key: "conversations", label: "Conversations" }]} /></Chart>

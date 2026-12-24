@@ -24,9 +24,11 @@ type FormProps<S extends Schema> = {
   onDirty?: (dirty: boolean) => void;
   /** Clears "unsaved" after a save, for forms that stay on the page. */
   stays?: boolean;
+  /** The heading over an error from onSubmit. */
+  problemTitle?: string;
 };
 
-export function SchemaForm<S extends Schema>({ schema, defaults, onSubmit, submitLabel, submitVariant = "primary", onCancel, children, onDirty, stays }: FormProps<S>) {
+export function SchemaForm<S extends Schema>({ schema, defaults, onSubmit, submitLabel, submitVariant = "primary", onCancel, children, onDirty, stays, problemTitle = "This was not saved" }: FormProps<S>) {
   const form = useForm<z.input<S>, unknown, z.output<S>>({ resolver: zodResolver(schema), defaultValues: defaults as DefaultValues<z.input<S>> });
   const [problem, setProblem] = useState<string>();
   const { isSubmitting, isDirty } = form.formState;
@@ -46,7 +48,7 @@ export function SchemaForm<S extends Schema>({ schema, defaults, onSubmit, submi
   return (
     <FormProvider {...form}>
       <form className="form" noValidate onSubmit={save}>
-        {problem && <SectionMessage tone="danger" title="This was not saved">{problem}</SectionMessage>}
+        {problem && <SectionMessage tone="danger" title={problemTitle}>{problem}</SectionMessage>}
         {typeof children === "function" ? children(form) : children}
         <div className="form__actions">
           {onCancel && <Button variant="ghost" onClick={onCancel}>Cancel</Button>}
@@ -102,16 +104,16 @@ export function TextField({ name, type, placeholder, autoComplete, disabled, ...
   return <Row {...rest} error={error}><Input {...field} value={field.value ?? ""} type={type} placeholder={placeholder} autoComplete={autoComplete} disabled={disabled} /></Row>;
 }
 
-export function AreaField({ name, ...rest }: Base) {
+export function AreaField({ name, rows = 2, ...rest }: Base & { rows?: number }) {
   const { field, error } = useField(name);
-  return <Row {...rest} error={error}><Textarea {...field} value={field.value ?? ""} rows={2} /></Row>;
+  return <Row {...rest} error={error}><Textarea {...field} value={field.value ?? ""} rows={rows} /></Row>;
 }
 
-export function NumberInput({ name, disabled, ...rest }: Base & { disabled?: boolean }) {
+export function NumberInput({ name, disabled, step, ...rest }: Base & { disabled?: boolean; step?: string }) {
   const { field, error } = useField(name);
   return (
     <Row {...rest} error={error}>
-      <Input {...field} type="number" inputMode="numeric" disabled={disabled} value={field.value ?? ""} onChange={(e) => field.onChange(e.target.value === "" ? undefined : Number(e.target.value))} />
+      <Input {...field} type="number" step={step} inputMode={step ? "decimal" : "numeric"} disabled={disabled} value={field.value ?? ""} onChange={(e) => field.onChange(e.target.value === "" ? undefined : Number(e.target.value))} />
     </Row>
   );
 }

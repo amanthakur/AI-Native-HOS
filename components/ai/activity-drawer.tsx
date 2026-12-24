@@ -1,10 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { Button, Drawer, Icon, toast } from "neev";
 import { Facts } from "@/components/ui/layout";
 import { StatusBadge } from "@/components/ui/status";
 import { useLookup } from "@/hooks/use-data";
+import { useCan, useGo, useLink } from "@/hooks/use-session";
 import { decideActivity } from "@/lib/services/operations";
 import { fmtDateTime } from "@/lib/utils/format";
 import { useUi } from "@/store/ui";
@@ -17,13 +17,15 @@ export async function decide(activity: AiActivity, approved: boolean) {
 
 /** One thing an agent did, from the request to the result. */
 export function ActivityDrawer({ activity: a, onClose }: { activity: AiActivity; onClose: () => void }) {
-  const router = useRouter();
+  const go = useGo();
+  const link = useLink();
+  const can = useCan();
   const open = useUi((s) => s.open);
   const agent = useLookup("agents")(a.agentId);
   return (
     <Drawer
       open onOpenChange={(o) => !o && onClose()} title={a.title} description={`${agent?.name}, ${fmtDateTime(a.at)}`}
-      footer={a.approval === "Pending" ? <div className="flex gap-2"><Button variant="primary" onClick={() => decide(a, true)}>Approve</Button><Button onClick={() => decide(a, false)}>Reject</Button></div> : undefined}
+      footer={a.approval === "Pending" && can("ai.approve_actions") ? <div className="flex gap-2"><Button variant="primary" onClick={() => decide(a, true)}>Approve</Button><Button onClick={() => decide(a, false)}>Reject</Button></div> : undefined}
     >
       <div className="grid gap-6">
         <Facts items={[["Result", <StatusBadge key="o" status={a.outcome} />], ["Approval", <StatusBadge key="a" status={a.approval} />], ["Channel", a.channel], ["Decided by", a.decidedBy ?? (a.approval === "Pending" ? "Nobody yet" : "Not needed")]]} />
@@ -45,7 +47,7 @@ export function ActivityDrawer({ activity: a, onClose }: { activity: AiActivity;
         </ol>
         {(a.conversationId || a.appointmentId) && (
           <div className="flex flex-wrap gap-2">
-            {a.conversationId && <Button size="sm" icon="chat" onClick={() => { onClose(); router.push(`/conversations?id=${a.conversationId}`); }}>Conversation</Button>}
+            {a.conversationId && link("conversations") && <Button size="sm" icon="chat" onClick={() => { onClose(); go("conversations", { id: a.conversationId! }); }}>Conversation</Button>}
             {a.appointmentId && <Button size="sm" icon="calendar" onClick={() => open({ kind: "view-appointment", id: a.appointmentId! })}>{a.appointmentId}</Button>}
           </div>
         )}

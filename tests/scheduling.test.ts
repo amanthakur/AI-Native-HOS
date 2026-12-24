@@ -1,21 +1,22 @@
 import { describe, expect, it } from "vitest";
+import { oneHospital } from "@/lib/permissions/scope";
 import { createDataset } from "@/lib/mock-data";
 import { dayState, freeSlots, slotProblem, slotsFor } from "@/lib/scheduling";
 import { addDays, today, toMinutes } from "@/lib/utils/dates";
 
-const db = createDataset();
+const db = oneHospital(createDataset(), "HSP-1");
 const tomorrow = addDays(today(), 1);
 const sharma = db.doctors[2];
 
 describe("demo data", () => {
-  it("has the promised number of records", () => {
+  it("has the promised number of records, with 8 supplies beside the 20 medicines", () => {
     const { branches, doctors, departments, patients, appointments, products, staff, conversations, activities, invoices, agents } = db;
-    expect([branches, doctors, departments, patients, appointments, products, staff, conversations, activities, invoices, agents].map((x) => x.length)).toEqual([3, 15, 8, 100, 50, 20, 15, 20, 10, 15, 7]);
+    expect([branches, doctors, departments, patients, appointments, products, staff, conversations, activities, invoices, agents].map((x) => x.length)).toEqual([3, 15, 8, 100, 50, 28, 15, 20, 10, 15, 7]);
   });
   it("never books a doctor twice, outside hours or on a day off, on any weekday", () => {
     for (let i = 0; i < 7; i++) {
       const now = new Date(Date.now() + i * 864e5);
-      const set = createDataset(now);
+      const set = oneHospital(createDataset(now), "HSP-1");
       const seen = new Set<string>();
       expect(set.appointments).toHaveLength(50);
       for (const a of set.appointments) {

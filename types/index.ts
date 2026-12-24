@@ -1,5 +1,9 @@
 // Every record the app works with. The future API should return these shapes.
 
+import type { BaseRole } from "@/lib/permissions/roles";
+import type { Permission } from "@/lib/permissions/permissions";
+import type { ScreenLink } from "@/lib/routes/registry";
+
 /** "2026-12-25" */
 export type ISODate = string;
 /** Full timestamp, as from Date.toISOString(). */
@@ -82,7 +86,10 @@ export type Patient = {
   allergies: string[];
   medications: Medication[];
   documents: PatientDocument[];
-  notes?: string;
+  /** The nurse who looks after this patient, by staff ID. */
+  nurseId?: string;
+  /** Doctors allowed to open this record without treating the patient. Each grant is audited. */
+  sharedWith?: string[];
 };
 
 export type AppointmentStatus = "Pending" | "Confirmed" | "Checked in" | "Completed" | "Cancelled" | "No-show";
@@ -107,6 +114,7 @@ export type Appointment = {
   source: BookingSource;
   status: AppointmentStatus;
   cancelReason?: string;
+  checkedInAt?: ISODateTime;
   createdAt: ISODateTime;
 };
 
@@ -267,6 +275,8 @@ export type Invoice = {
   dueDate: ISODate;
   items: InvoiceItem[];
   discount: number;
+  /** Money given back. It lowers the invoice total. */
+  credits?: number;
   payments: Payment[];
 };
 
@@ -298,7 +308,7 @@ export type Staff = {
   roster: Shift[];
 };
 
-export type Task = { id: string; title: string; detail: string; href: string; branchId?: string; done: boolean };
+export type Task = { id: string; title: string; detail: string; link: ScreenLink; branchId?: string; done: boolean };
 
 export type Integration = {
   id: string;
@@ -308,11 +318,12 @@ export type Integration = {
   status: "Connected" | "Not connected" | "Configuration required";
 };
 
-export type AppNotification = { id: string; title: string; body: string; at: ISODateTime; unread: boolean; tone: "neutral" | "warning" | "danger" | "success" | "info"; href: string };
+export type AppNotification = { id: string; title: string; body: string; at: ISODateTime; unread: boolean; tone: "neutral" | "warning" | "danger" | "success" | "info"; link: ScreenLink };
 
 /* ---------- Settings ---------- */
 
-export type Role = { id: string; name: string; description: string; members: number; permissions: Record<string, "none" | "view" | "manage">; locked?: boolean };
+/** A role a hospital made for itself. The ten built-in roles are in lib/permissions/roles.ts. */
+export type CustomRole = { id: string; name: string; description: string; base: BaseRole; permissions: Permission[] };
 
 export type Settings = {
   hospital: { name: string; legalName: string; registration: string; phone: string; email: string; website: string; address: string };
@@ -340,27 +351,69 @@ export type DailyStat = {
   byDepartment: Record<string, number>;
 };
 
-/** Every list the app reads and writes, by name. */
-export type Collections = {
-  branches: Branch;
-  departments: Department;
-  doctors: Doctor;
-  patients: Patient;
-  appointments: Appointment;
-  agents: Agent;
-  activities: AiActivity;
-  conversations: Conversation;
-  workflows: Workflow;
-  products: Product;
-  movements: StockMovement;
-  suppliers: Supplier;
-  purchaseOrders: PurchaseOrder;
-  invoices: Invoice;
-  services: Service;
-  staff: Staff;
-  tasks: Task;
-  integrations: Integration;
-  notifications: AppNotification;
-  roles: Role;
+/* ---------- Clinical ---------- */
+
+export type Vitals = { id: string; patientId: string; appointmentId?: string; at: ISODateTime; by: string; systolic: number; diastolic: number; pulse: number; temperature: number; spo2: number; weight?: number };
+export type ConsultationNote = { id: string; patientId: string; doctorId: string; appointmentId?: string; at: ISODateTime; text: string; medicines: { name: string; dose: string; days: number }[]; followUpOn?: ISODate };
+export type FollowUp = { id: string; patientId: string; doctorId: string; dueOn: ISODate; reason: string; status: "Pending" | "Booked" | "Done" };
+export type ClinicalTask = { id: string; title: string; patientId: string; /** Staff ID of a nurse, or a doctor's ID. */ assigneeId: string; dueAt: ISODateTime; priority: "Normal" | "Urgent"; done: boolean; createdBy: string };
+
+/* ---------- Money and supplies ---------- */
+
+export type Refund = { id: string; invoiceId: string; patientName: string; branchId: string; amount: number; reason: string; method: PaymentMethod; requestedBy: string; at: ISODateTime; status: "Requested" | "Approved" | "Rejected"; decidedBy?: string };
+export type PharmacySale = { id: string; productId: string; productName: string; quantity: number; amount: number; method: PaymentMethod; by: string; at: ISODateTime };
+export type StockRequest = { id: string; productId: string; productName: string; quantity: number; department: string; requestedBy: string; at: ISODateTime; status: "Pending" | "Issued" | "Rejected" };
+
+/* ---------- People, hospitals and the platform ---------- */
+
+export type AccountStatus = "Active" | "Invited" | "Inactive";
+export type AppUser = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  roleId: BaseRole;
+  /** A hospital's own role, which replaces the permissions of roleId. */
+  customRoleId?: string;
+  /** Permissions on top of the role. */
+  extraPermissions: Permission[];
+  /** Empty for platform staff. */
+  hospitalIds: string[];
+  branchIds: string[];
+  departmentId?: string;
+  doctorId?: string;
+  staffId?: string;
+  patientId?: string;
+  status: AccountStatus;
+  mustReset?: boolean;
+  logins: { at: ISODateTime; device: string; ok: boolean }[];
 };
+
+export type PlanName = "Clinic" | "Hospital" | "Enterprise";
+export type TenantStage = "Applied" | "Documents" | "Setup" | "Training" | "Live";
+export type Tenant = {
+  id: string; name: string; city: string; kind: "Clinic" | "Hospital" | "Hospital group";
+  status: "Active" | "Trial" | "Onboarding" | "Suspended"; stage: TenantStage; plan: PlanName; mrr: number;
+  branches: number; users: number; contact: string; email: string; joinedOn: ISODate; renewsOn: ISODate;
+  /** This month. */ aiTasks: number; messages: number; apiCalls: number;
+};
+export type AuditEntry = { id: string; at: ISODateTime; actor: string; role: string; action: string; target: string; hospitalId?: string; kind: "Sign-in" | "Access" | "Users" | "Hospitals" | "Settings" | "Finance" | "Support" };
+export type SupportGrant = { id: string; hospitalId: string; reason: string; hours: number; requestedBy: string; at: ISODateTime; status: "Requested" | "Active" | "Rejected" | "Ended"; decidedBy?: string; expiresAt?: ISODateTime };
+export type PlatformIntegration = { id: string; name: string; description: string; status: Integration["status"]; hospitals: number };
+export type PlatformSettings = { trialDays: number; sessionMinutes: number; requireOtp: boolean; supportMaxHours: number; maintenance: boolean; notice: string; signups: boolean };
+
+/** A record that belongs to one hospital. Lists are always filtered by it. */
+export type Owned<T> = T & { hospitalId: string };
+
+/** Lists that belong to a hospital, by name. */
+export type TenantCollections = {
+  branches: Branch; departments: Department; doctors: Doctor; patients: Patient; appointments: Appointment; agents: Agent; activities: AiActivity; conversations: Conversation; workflows: Workflow;
+  products: Product; movements: StockMovement; suppliers: Supplier; purchaseOrders: PurchaseOrder; invoices: Invoice; services: Service; staff: Staff; tasks: Task; integrations: Integration;
+  notifications: AppNotification; roles: CustomRole; vitals: Vitals; notes: ConsultationNote; followUps: FollowUp; clinicalTasks: ClinicalTask; refunds: Refund; sales: PharmacySale; stockRequests: StockRequest; supportGrants: SupportGrant;
+};
+/** Lists that belong to the platform. */
+export type PlatformCollections = { users: AppUser; tenants: Tenant; auditLog: AuditEntry; platformIntegrations: PlatformIntegration };
+
+export type TenantName = keyof TenantCollections;
+export type Collections = { [K in TenantName]: Owned<TenantCollections[K]> } & PlatformCollections;
 export type CollectionName = keyof Collections;

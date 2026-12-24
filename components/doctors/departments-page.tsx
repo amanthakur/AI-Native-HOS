@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { AvatarGroup, Button, Switch, toast, useConfirm } from "neev";
+import { useCan } from "@/hooks/use-session";
 import { AreaField, FormDialog, FormGrid, NumberInput, SelectField, TextField } from "@/components/ui/form";
 import { Page } from "@/components/ui/layout";
 import { RecordTable, type Col } from "@/components/ui/record-table";
@@ -13,9 +14,10 @@ import { departmentSchema } from "@/lib/validations";
 import type { Department } from "@/types";
 
 export function DepartmentsPage() {
+  const edit = useCan()("doctors.edit");
   const [editing, setEditing] = useState<Department | "new" | null>(null);
   return (
-    <Page title="Departments" description="Default fees and the doctors in each department." actions={<Button variant="primary" icon="plus" onClick={() => setEditing("new")}>Add department</Button>}>
+    <Page title="Departments" description="Default fees and the doctors in each department." actions={edit && <Button variant="primary" icon="plus" onClick={() => setEditing("new")}>Add department</Button>}>
       <DepartmentsTable editing={editing} setEditing={setEditing} />
     </Page>
   );
@@ -23,6 +25,7 @@ export function DepartmentsPage() {
 
 /** Used here and in Hospital settings. */
 export function DepartmentsTable({ editing, setEditing }: { editing: Department | "new" | null; setEditing: (d: Department | "new" | null) => void }) {
+  const edit = useCan()("doctors.edit");
   const departments = useList("departments");
   const doctors = useBranchList("doctors");
   const allDoctors = useList("doctors");
@@ -37,20 +40,20 @@ export function DepartmentsTable({ editing, setEditing }: { editing: Department 
       return list.length ? <span className="inline-flex items-center gap-2 align-middle"><AvatarGroup size="sm" max={3} label={`Doctors in ${d.name}`} people={list.map((x) => ({ name: x.name.replace("Dr. ", "") }))} /><span className="quiet">{list.length}</span></span> : <span className="quiet">None here</span>;
     } },
     { id: "fee", header: "Default fee", align: "end", sort: (d) => d.defaultFee, cell: (d) => <span className="num">{inr(d.defaultFee)}</span> },
-    { id: "status", header: "Taking bookings", sort: (d) => d.status, cell: (d) => <Switch size="sm" aria-label={`${d.name} takes bookings`} checked={d.status === "Active"} onCheckedChange={(on) => { void api.departments.update(d.id, { status: on ? "Active" : "Inactive" }); toast(on ? `${d.name} is open for booking` : `${d.name} is closed for booking`); }} /> },
+    { id: "status", header: "Taking bookings", sort: (d) => d.status, cell: (d) => <Switch disabled={!edit} size="sm" aria-label={`${d.name} takes bookings`} checked={d.status === "Active"} onCheckedChange={(on) => { void api.departments.update(d.id, { status: on ? "Active" : "Inactive" }); toast(on ? `${d.name} is open for booking` : `${d.name} is closed for booking`); }} /> },
     { id: "actions", header: "Actions", quiet: true, align: "end", cell: (d) => (
-      <RowMenu label={`Actions for ${d.name}`} actions={[{ label: "Edit", icon: "edit", onSelect: () => setEditing(d) }, "-", { label: "Delete", icon: "trash", danger: true, onSelect: async () => {
+      <RowMenu label={`Actions for ${d.name}`} actions={[{ label: "Edit", allow: edit, icon: "edit", onSelect: () => setEditing(d) }, "-", { label: "Delete", allow: edit, icon: "trash", danger: true, onSelect: async () => {
         const n = allDoctors.filter((x) => x.departmentId === d.id).length;
         if (n) return void toast.warning(`${d.name} has ${plural(n, "doctor")}`, { description: "Move them to another department first." });
         if (await confirm({ title: `Delete ${d.name}?`, confirmLabel: "Delete department", tone: "danger" })) { await api.departments.remove(d.id); toast(`Deleted ${d.name}`); }
       } }]} />
     ) },
-  ], [doctor, doctors, allDoctors, confirm, setEditing]);
+  ], [doctor, doctors, allDoctors, confirm, setEditing, edit]);
 
   const d = editing === "new" ? undefined : editing;
   return (
     <>
-      <RecordTable label="Departments" rows={departments} rowId={(x) => x.id} columns={columns} onOpen={setEditing} initialSort={{ id: "name" }} pageSize={12} />
+      <RecordTable label="Departments" rows={departments} rowId={(x) => x.id} columns={columns} onOpen={edit ? setEditing : undefined} initialSort={{ id: "name" }} pageSize={12} />
       <FormDialog
         open={!!editing} onClose={() => setEditing(null)} title={d ? `Edit ${d.name}` : "Add a department"} schema={departmentSchema} submitLabel={d ? "Save changes" : "Add department"}
         defaults={{ name: d?.name ?? "", description: d?.description ?? "", defaultFee: d?.defaultFee as number, headId: d?.headId ?? "", status: d?.status ?? "Active" }}

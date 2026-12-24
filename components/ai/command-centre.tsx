@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Button, EmptyState, Icon, RelativeTime, SectionMessage, Tag } from "neev";
+import { useCan, useGo } from "@/hooks/use-session";
+import { GoTo } from "@/components/ui/go-to";
 import { Kpis, Page, Person, Section } from "@/components/ui/layout";
 import { RecordTable, type Col } from "@/components/ui/record-table";
 import { StatusBadge } from "@/components/ui/status";
@@ -11,11 +11,12 @@ import { num, pct, plural } from "@/lib/utils/format";
 import { useUi } from "@/store/ui";
 import type { AiActivity } from "@/types";
 import { ActivityList } from "./activity-list";
-import { AGENT_ICON, AgentCard, successRate } from "./agent-card";
+import { agentIcon, AgentCard, successRate } from "./agent-card";
 import { decide } from "./activity-drawer";
 
 export function CommandCentre() {
-  const router = useRouter();
+  const go = useGo();
+  const can = useCan();
   const open = useUi((s) => s.open);
   const agents = useList("agents");
   const activities = useBranchList("activities");
@@ -52,12 +53,12 @@ export function CommandCentre() {
               <li key={a.id}>
                 <article className="panel grid h-full content-between gap-4">
                   <div className="grid gap-2">
-                    <span className="quiet flex items-center gap-2"><Icon name={AGENT_ICON[a.agentId]} className="text-accent" />{agent(a.agentId)?.name}, <RelativeTime date={a.at} locale="en-IN" /></span>
+                    <span className="quiet flex items-center gap-2"><Icon name={agentIcon(a.agentId)} className="text-accent" />{agent(a.agentId)?.name}, <RelativeTime date={a.at} locale="en-IN" /></span>
                     <h3 className="m-0 text-base font-medium"><button type="button" className="records__open hover:underline" onClick={() => open({ kind: "activity", id: a.id })}>{a.title}</button></h3>
                     <p className="m-0 text-ink-2">{a.interpretation}</p>
                     {a.actions.at(-1)?.detail && <p className="m-0">{a.actions.at(-1)!.label}: <span className="font-medium">{a.actions.at(-1)!.detail}</span></p>}
                   </div>
-                  <div className="flex gap-2"><Button size="sm" variant="primary" onClick={() => void decide(a, true)}>Approve</Button><Button size="sm" onClick={() => void decide(a, false)}>Reject</Button></div>
+                  {can("ai.approve_actions") ? <div className="flex gap-2"><Button size="sm" variant="primary" onClick={() => void decide(a, true)}>Approve</Button><Button size="sm" onClick={() => void decide(a, false)}>Reject</Button></div> : <p className="quiet m-0">Waiting for someone who can approve AI actions.</p>}
                 </article>
               </li>
             ))}
@@ -73,7 +74,7 @@ export function CommandCentre() {
                 <li key={c.id} className="flex-wrap">
                   <span className="min-w-0 flex-[1_1_10rem]"><Person name={c.name} detail={c.assignee ? `With ${c.assignee}` : "Not assigned"} /></span>
                   <Tag tone={/chest|emergency|crisis/i.test(c.handoffReason ?? "") ? "danger" : "warning"}>{c.handoffReason}</Tag>
-                  <Button size="sm" onClick={() => router.push(`/conversations?id=${c.id}`)}>Open chat</Button>
+                  <Button size="sm" onClick={() => go("conversations", { id: c.id })}>Open chat</Button>
                 </li>
               ))}
             </ul>
@@ -92,7 +93,7 @@ export function CommandCentre() {
         </Section>
       </div>
 
-      <Section title="Agents" action={<Link className="text-sm text-accent hover:underline" href="/ai-agents">Manage agents</Link>}>
+      <Section title="Agents" action={<GoTo screen="agents">Manage agents</GoTo>}>
         <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2 xl:grid-cols-3">{agents.map((a) => <li key={a.id}><AgentCard agent={a} /></li>)}</ul>
       </Section>
       <Section title="Activity"><ActivityList items={activities} limit={8} /></Section>

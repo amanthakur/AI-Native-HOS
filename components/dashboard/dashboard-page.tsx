@@ -1,17 +1,20 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ActivityFeed, BarChart, Button, Checkbox, EmptyState, LineChart, RelativeTime, SectionMessage, SegmentedControl, toast } from "neev";
+import { ActivityFeed, BarChart, Button, Checkbox, EmptyState, LineChart, RelativeTime, SectionMessage, SegmentedControl, Table, toast } from "neev";
+import { useCan, useGo } from "@/hooks/use-session";
+import { GoTo } from "@/components/ui/go-to";
+import { isKind } from "@/lib/utils/kind";
 import { AppointmentsTable } from "@/components/appointments/appointments-table";
 import { Kpis, Page, Person, Section, type Kpi } from "@/components/ui/layout";
+import { StatusBadge } from "@/components/ui/status";
+import type { ScreenLink } from "@/lib/routes/registry";
 import { usePeriod } from "@/components/ui/period";
-import { useBranchList, useList, useLookup } from "@/hooks/use-data";
-import { before, sum, useDays, within, type DayTotals } from "@/hooks/use-totals";
+import { useBranchId, useBranchList, useBusy, useHistory, useList, useLookup, useSettings } from "@/hooks/use-data";
+import { before, sum, useDays, within, type DayTotals, type Range } from "@/hooks/use-totals";
 import { api } from "@/lib/api";
 import { dayState, freeSlots } from "@/lib/scheduling";
-import { addDays, daysBetween, today } from "@/lib/utils/dates";
+import { addDays, daysBetween, toISO, today } from "@/lib/utils/dates";
 import { fmtDate, fmtDay, fmtWeekday, inr, num, pct } from "@/lib/utils/format";
 import { resetDemo, useDb } from "@/store/db";
 import { useUi } from "@/store/ui";
@@ -22,15 +25,17 @@ const COMPARE = { today: "yesterday", week: "the days before", month: "the days 
 
 export function DashboardPage() {
   const open = useUi((s) => s.open);
-  const branch = useLookup("branches")(useUi((s) => s.branchId));
+  const branch = useLookup("branches")(useBranchId());
   const { period, range, control } = usePeriod();
   const days = useDays();
   const now = within(days, range);
   const last = within(days, before(range));
   const patients = useBranchList("patients");
   const doctors = useBranchList("doctors");
-  const appointments = useBranchList("appointments");
-  const available = doctors.filter((d) => dayState(d, today()).open && freeSlots(d, today(), appointments).length > 0).length;
+  const busy = useBusy();
+  const { name } = useSettings().hospital;
+  const can = useCan();
+  const available = doctors.filter((d) => dayState(d, today()).open && freeSlots(d, today(), busy).length > 0).length;
   const when = PERIOD_LABEL[period];
 
   const diff = (key: Parameters<typeof sum>[1], goodUp = true, money = false): Pick<Kpi, "note" | "tone"> => {
@@ -40,11 +45,12 @@ export function DashboardPage() {
   };
   const booked = sum(now, "booked");
 
+  if (!doctors.length && !patients.length) return <FirstSteps name={name} />;
   return (
     <Page
-      title="Dashboard"
+      title={name}
       description={`${branch?.name ?? "All branches"}, ${fmtWeekday(today())}. ${doctors.filter((d) => dayState(d, today()).open).length} of ${doctors.length} doctors are in.`}
-      actions={<Button variant="primary" icon="plus" onClick={() => open({ kind: "new-appointment" })}>Book appointment</Button>}
+      actions={can("appointments.create") && <Button variant="primary" icon="plus" onClick={() => open({ kind: "new-appointment" })}>Book appointment</Button>}
     >
       <OldDemoNotice />
       <div className="grid gap-4">
@@ -56,12 +62,12 @@ export function DashboardPage() {
           { label: "Cancelled", value: num(sum(now, "cancelled")), ...diff("cancelled", false) },
           { label: "Registered patients", value: num(patients.length), note: `${patients.filter((p) => p.registeredOn >= range.from && p.registeredOn <= range.to).length} new ${when}` },
           { label: "Available doctors", value: `${available} of ${doctors.length}`, note: "With free slots today" },
-          { label: `Revenue ${when}`, value: inr(sum(now, "revenue")), ...diff("revenue", true, true) },
+          ...(can("reports.finance") ? [{ label: `Revenue ${when}`, value: inr(sum(now, "revenue")), ...diff("revenue", true, true) }] : []),
           { label: "Booked by AI", value: num(sum(now, "aiBooked")), note: `${pct(sum(now, "aiBooked"), booked)} of bookings` },
         ]} />
       </div>
 
-      <Section title="Today’s slots" description="Press a free slot to book it." action={<Link className="text-sm text-accent hover:underline" href="/calendar">Open calendar</Link>}>
+      <Section title="Today’s slots" description="Press a free slot to book it." action={<GoTo screen="calendar">Open calendar</GoTo>}>
         <Board />
       </Section>
 
@@ -69,6 +75,8 @@ export function DashboardPage() {
         <Trends days={days} to={range.to} from={daysBetween(range.from, range.to) < 13 ? addDays(range.to, -13) : range.from} />
         <ByDepartment days={now} when={when} />
       </div>
+
+      <Branches range={range} when={when} />
 
       <Visits />
 
@@ -78,12 +86,33 @@ export function DashboardPage() {
         <Receptionist />
       </div>
       <WeeklyVisits days={days} />
+      <p className="m-0"><GoTo screen="analytics">Open hospital analytics</GoTo></p>
+    </Page>
+  );
+}
+
+/** A hospital that was just added has nothing to chart yet, so it gets the order to set things up in. */
+function FirstSteps({ name }: { name: string }) {
+  const [departments, staff, agents] = [useList("departments"), useList("staff"), useList("agents")];
+  const { status } = useSettings().whatsapp;
+  const steps: { title: string; detail: string; done: boolean; screen: ScreenLink["screen"]; params?: ScreenLink["params"] }[] = [
+    { title: "Add departments", detail: "With their usual fee", done: departments.length > 0, screen: "departments" },
+    { title: "Add doctors", detail: "Their hours decide which slots can be booked", done: false, screen: "doctors" },
+    { title: "Add staff and invite users", detail: "Give each person a role", done: staff.length > 0, screen: "users" },
+    { title: "Set up WhatsApp", detail: "Simulated in this demo", done: status === "Connected", screen: "settings", params: { section: "whatsapp" } },
+    { title: "Turn on the AI Receptionist", detail: "Once there are doctors to book", done: agents.some((a) => a.enabled), screen: "receptionist" },
+  ];
+  return (
+    <Page title={name} description="Welcome. Five steps and this hospital can take bookings." narrow>
+      <ol className="rows">
+        {steps.map((s, i) => <li key={s.title}><span className="num w-6 text-ink-3">{i + 1}</span><span className="grid flex-1"><strong className="font-medium">{s.title}</strong><small className="quiet">{s.detail}</small></span>{s.done ? <StatusBadge status="Done" /> : <GoTo screen={s.screen} params={s.params}>Open</GoTo>}</li>)}
+      </ol>
     </Page>
   );
 }
 
 /** Dates in the demo are placed around the day it was made. After midnight, offer fresh ones. */
-function OldDemoNotice() {
+export function OldDemoNotice() {
   const madeOn = useDb((s) => s.seededOn);
   if (madeOn >= today()) return null;
   return (
@@ -93,7 +122,7 @@ function OldDemoNotice() {
   );
 }
 
-function Board() {
+export function Board() {
   const doctors = useBranchList("doctors");
   const [all, setAll] = useState(false);
   const inFirst = useMemo(() => [...doctors].sort((a, b) => Number(dayState(b, today()).open) - Number(dayState(a, today()).open)), [doctors]);
@@ -124,6 +153,35 @@ function ByDepartment({ days, when }: { days: DayTotals[]; when: string }) {
   );
 }
 
+/** Each branch side by side. It ignores the branch chosen in the top bar only when that is "all". */
+function Branches({ range, when }: { range: Range; when: string }) {
+  const history = useHistory();
+  const branches = useList("branches");
+  const appointments = useList("appointments");
+  const invoices = useList("invoices");
+  const doctors = useList("doctors");
+  const [patients, chosen] = [useList("patients"), useBranchId()];
+  const money = useCan()("reports.finance");
+  const live = range.to === today();
+  const rows = branches.filter((b) => chosen === "all" || b.id === chosen).map((b) => {
+    const past = history.filter((d) => d.branchId === b.id && d.date >= range.from && d.date <= range.to);
+    const now = live ? appointments.filter((a) => a.branchId === b.id && a.date === today()) : [];
+    const paid = live ? invoices.filter((i) => i.branchId === b.id).flatMap((i) => i.payments).filter((p) => toISO(new Date(p.at)) === today()) : [];
+    return {
+      id: b.id, name: b.name, doctors: doctors.filter((d) => d.branchId === b.id).length, patients: patients.filter((p) => p.branchId === b.id).length,
+      booked: past.reduce((n, d) => n + d.booked, 0) + now.length, ai: past.reduce((n, d) => n + d.aiBooked, 0) + now.filter((a) => a.source === "AI Agent").length, revenue: past.reduce((n, d) => n + d.revenue, 0) + paid.reduce((n, p) => n + p.amount, 0),
+    };
+  });
+  return (
+    <Section title="Branch performance" description={when[0].toUpperCase() + when.slice(1)}>
+      <Table label="Branch performance">
+        <thead><tr><th scope="col">Branch</th><th scope="col" data-align="end">Appointments</th><th scope="col" data-align="end">By AI</th>{money && <th scope="col" data-align="end">Revenue</th>}<th scope="col" data-align="end" data-hide="sm">Doctors</th><th scope="col" data-align="end" data-hide="sm">Patients</th></tr></thead>
+        <tbody>{rows.map((r) => <tr key={r.id}><td>{r.name}</td><td data-align="end" className="num">{num(r.booked)}</td><td data-align="end" className="num">{pct(r.ai, r.booked)}</td>{money && <td data-align="end" className="num">{inr(r.revenue)}</td>}<td data-align="end" data-hide="sm" className="num">{r.doctors}</td><td data-align="end" data-hide="sm" className="num">{r.patients}</td></tr>)}</tbody>
+      </Table>
+    </Section>
+  );
+}
+
 function WeeklyVisits({ days }: { days: DayTotals[] }) {
   const data = within(days, { from: addDays(today(), -6), to: today() }).map((d) => ({ day: d.date === today() ? "Today" : fmtWeekday(d.date), visits: d.booked - d.cancelled - d.noShow }));
   return (
@@ -141,16 +199,16 @@ function Visits() {
   return (
     <Section
       title="Appointments"
-      action={<span className="flex flex-wrap items-center gap-x-4 gap-y-2"><SegmentedControl size="sm" label="Which appointments" value={view} onValueChange={setView} options={[{ value: "next", label: "Next" }, { value: "recent", label: "Recently booked" }]} /><Link className="text-sm text-accent hover:underline" href="/appointments">See all</Link></span>}
+      action={<span className="flex flex-wrap items-center gap-x-4 gap-y-2"><SegmentedControl size="sm" label="Which appointments" value={view} onValueChange={setView} options={[{ value: "next", label: "Next" }, { value: "recent", label: "Recently booked" }]} /><GoTo screen="appointments">See all</GoTo></span>}
     >
       <AppointmentsTable key={view} rows={view === "next" ? next : recent} order={view === "recent" ? "booked" : "soonest"} pageSize={6} emptyTitle="Nothing booked from today" />
     </Section>
   );
 }
 
-function Tasks() {
-  const router = useRouter();
-  const branchId = useUi((s) => s.branchId);
+export function Tasks() {
+  const go = useGo();
+  const branchId = useBranchId();
   const tasks = useList("tasks").filter((t) => branchId === "all" || !t.branchId || t.branchId === branchId);
   const left = tasks.filter((t) => !t.done).length;
   return (
@@ -159,7 +217,7 @@ function Tasks() {
         {[...tasks].sort((a, b) => Number(a.done) - Number(b.done)).map((t) => (
           <li key={t.id}>
             <Checkbox aria-label={`Done: ${t.title}`} checked={t.done} onChange={(e) => void api.tasks.update(t.id, { done: e.target.checked })} />
-            <button type="button" className="records__open grid min-w-0 flex-1" onClick={() => router.push(t.href)}>
+            <button type="button" className="records__open grid min-w-0 flex-1" onClick={() => go(t.link.screen, t.link.params)}>
               <span className={t.done ? "text-ink-3 line-through" : ""}>{t.title}</span>
               <small className="quiet">{t.detail}</small>
             </button>
@@ -170,15 +228,15 @@ function Tasks() {
   );
 }
 
-function Registrations() {
+export function Registrations() {
   const patients = useBranchList("patients");
   const recent = [...patients].sort((a, b) => b.registeredOn.localeCompare(a.registeredOn) || b.id.localeCompare(a.id)).slice(0, 5);
   return (
-    <Section title="New patients" action={<Link className="text-sm text-accent hover:underline" href="/patients">See all</Link>}>
+    <Section title="New patients" action={<GoTo screen="patients">See all</GoTo>}>
       <ul className="rows">
         {recent.map((p) => (
           <li key={p.id}>
-            <Link href={`/patients/profile?id=${p.id}`} className="min-w-0 flex-1 text-ink no-underline"><Person name={p.name} detail={`${p.age}, ${p.gender} · by ${p.registeredVia}`} /></Link>
+            <GoTo plain screen="patient-profile" params={{ id: p.id }} className="min-w-0 flex-1 text-ink no-underline"><Person name={p.name} detail={`${p.age}, ${p.gender} · by ${p.registeredVia}`} /></GoTo>
             <span className="quiet num">{p.registeredOn === today() ? "Today" : fmtDay(p.registeredOn)}</span>
           </li>
         ))}
@@ -187,11 +245,11 @@ function Registrations() {
   );
 }
 
-function Receptionist() {
+export function Receptionist() {
   const open = useUi((s) => s.open);
-  const items = useBranchList("activities").filter((a) => a.agentId === "AG-1" || a.agentId === "AG-2").sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5);
+  const items = useBranchList("activities").filter((a) => isKind(a.agentId, "AG-1") || isKind(a.agentId, "AG-2")).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5);
   return (
-    <Section title="AI Receptionist" description="What it did last" action={<Link className="text-sm text-accent hover:underline" href="/ai-receptionist">Open</Link>}>
+    <Section title="AI Receptionist" description="What it did last" action={<GoTo screen="receptionist">Open</GoTo>}>
       {items.length ? (
         <ActivityFeed label="AI Receptionist activity" items={items.map((a) => ({ id: a.id, icon: "spark", action: <button type="button" className="records__open hover:underline" onClick={() => open({ kind: "activity", id: a.id })}>{a.title}</button>, time: <RelativeTime date={a.at} locale="en-IN" /> }))} />
       ) : <EmptyState icon="spark" title="Nothing at this branch yet" />}

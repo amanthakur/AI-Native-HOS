@@ -301,3 +301,31 @@
     padding-inline: 0.4rem;
   }
 }
+/* Roles across, permissions down. The first column stays while the rest scrolls. */
+.matrix th,
+.matrix td {
+  text-align: center;
+  white-space: nowrap;
+}
+.matrix tr > :first-child {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  background: var(--nv-surface);
+  text-align: start;
+}
+.matrix .matrix__group {
+  background: var(--nv-surface-sunken);
+  color: var(--nv-ink-2);
+  font-size: var(--nv-text-sm);
+  font-weight: 500;
+}
+@media (max-width: 640px) {
+  .matrix td:first-child {
+    max-width: 9rem;
+    white-space: normal;
+  }
+}
+.matrix td svg {
+  margin-inline: auto;
+}

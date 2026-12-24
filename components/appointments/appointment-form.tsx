@@ -3,8 +3,10 @@
 import { useController, useFormContext, useWatch } from "react-hook-form";
 import type { z } from "zod";
 import { toast } from "neev";
+import { useSession } from "@/hooks/use-session";
 import { AreaField, DateField, FormDialog, FormGrid, NumberInput, PhoneField, PickerField, SelectField, TextField, toOptions } from "@/components/ui/form";
-import { useList, useLookup, useSettings } from "@/hooks/use-data";
+import { useBranchId, useList, useLookup, useSettings } from "@/hooks/use-data";
+import { api } from "@/lib/api";
 import { bookAppointment, editAppointment } from "@/lib/services/appointments";
 import { dayState } from "@/lib/scheduling";
 import { addDays, today } from "@/lib/utils/dates";
@@ -21,7 +23,8 @@ export function AppointmentForm({ appointment, defaults, onClose }: { appointmen
   const open = useUi((s) => s.open);
   const { allowOnline } = useSettings().appointments;
   const patient = useLookup("patients")(defaults?.patientId);
-  const doctor = useLookup("doctors")(defaults?.doctorId);
+  const me = useSession()?.user.doctorId;
+  const doctor = useLookup("doctors")(defaults?.doctorId ?? me);
   const start = appointment
     ? { ...appointment }
     : {
@@ -46,6 +49,7 @@ export function AppointmentForm({ appointment, defaults, onClose }: { appointmen
           return;
         }
         const saved = await bookAppointment(v);
+        if (defaults?.followUpId) await api.followUps.update(defaults.followUpId, { status: "Booked" });
         toast.success(`Booked ${saved.patientName}`, { description: `${saved.id}, ${fmtWeekday(saved.date)} at ${fmtTime(saved.time)}`, action: { label: "View", onClick: () => open({ kind: "view-appointment", id: saved.id }) } });
       }}
     >
@@ -91,13 +95,14 @@ function PatientPicker() {
 function VisitFields({ ignoreId }: { ignoreId?: string }) {
   const [departments, doctors, branches] = [useList("departments"), useList("doctors"), useList("branches")];
   const settings = useSettings();
-  const branchId = useUi((s) => s.branchId);
+  const branchId = useBranchId();
+  const session = useSession();
   const { control, setValue } = useFormContext<Values>();
   const [departmentId, doctorId, date] = useWatch({ control, name: ["departmentId", "doctorId", "date"] });
   const { field, fieldState } = useController({ control, name: "time" });
   const doctor = doctors.find((d) => d.id === doctorId);
   const choices = doctors
-    .filter((d) => (!departmentId || d.departmentId === departmentId) && (branchId === "all" || d.branchId === branchId || d.id === doctorId))
+    .filter((d) => (session?.scope !== "own-patients" || d.id === session.user.doctorId) && (!departmentId || d.departmentId === departmentId) && (branchId === "all" || d.branchId === branchId || d.id === doctorId))
     .map((d) => ({ value: d.id, label: `${d.name}, ${branches.find((b) => b.id === d.branchId)?.city}` }));
   const clearTime = () => setValue("time", "");
 

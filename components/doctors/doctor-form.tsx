@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { toast } from "neev";
+import { useGo } from "@/hooks/use-session";
 import { ChipsField, FormDialog, FormGrid, NumberInput, PhoneField, SelectField, TextField, TimeField, toOptions } from "@/components/ui/form";
 import { useList, useSettings } from "@/hooks/use-data";
 import { api } from "@/lib/api";
@@ -26,7 +26,7 @@ export const HoursFields = () => (
 export const hoursOf = (d?: Doctor, slotMinutes = 20) => ({ workingDays: (d?.workingDays ?? [1, 2, 3, 4, 5, 6]).map(String), start: d?.start ?? "10:00", end: d?.end ?? "17:00", breakStart: d?.breakStart ?? "13:00", breakEnd: d?.breakEnd ?? "14:00", slotMinutes: String(d?.slotMinutes ?? slotMinutes) });
 
 export function DoctorForm({ doctor: d, onClose }: { doctor?: Doctor; onClose: () => void }) {
-  const router = useRouter();
+  const go = useGo();
   const { slotMinutes } = useSettings().appointments;
   const [departments, branches] = [useList("departments"), useList("branches")];
   return (
@@ -43,7 +43,7 @@ export function DoctorForm({ doctor: d, onClose }: { doctor?: Doctor; onClose: (
           toast.success("Changes saved", { description: v.name });
         } else {
           const saved = await api.doctors.create({ ...values, languages: ["English", "Hindi"], leaves: [] });
-          toast.success(`Added ${saved.name}`, { action: { label: "Open profile", onClick: () => router.push(`/doctors/profile?id=${saved.id}`) } });
+          toast.success(`Added ${saved.name}`, { action: { label: "Open profile", onClick: () => go("doctor-profile", { id: saved.id }) } });
         }
       }}
     >

@@ -118,5 +118,24 @@ export const paymentSchema = z.object({ amount: whole("the amount", 1), method: 
 
 export const workflowSchema = z.object({ name: required("a name"), description: required("a short description"), trigger: choose("a trigger"), agentId: choose("an agent"), steps: z.array(z.object({ text: required("the step") })).min(1, "Add at least one step.") });
 
-export const loginSchema = z.object({ email, password: z.string().min(1, "Enter your password.") });
-export const forgotSchema = z.object({ email });
+const identity = z.string().trim().refine((v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) || /^(\+?91)?[\s-]*\d{5}[\s-]*\d{5}$/.test(v), "Enter an email address or a 10-digit mobile number.");
+export const loginSchema = z.object({ identity, password: z.string().min(1, "Enter your password.") });
+export const otpSchema = z.object({ identity });
+export const newPasswordSchema = z.object({ password: z.string().min(10, "Use at least 10 characters."), again: z.string() }).refine((v) => v.password === v.again, { path: ["again"], message: "The two passwords are different." });
+
+export const vitalsSchema = z.object({
+  systolic: whole("the upper pressure", 50, 260), diastolic: whole("the lower pressure", 30, 160), pulse: whole("the pulse", 25, 240),
+  temperature: z.number({ error: "Enter the temperature as a number." }).min(30, "The lowest is 30.").max(44, "The highest is 44."), spo2: whole("the oxygen level", 50, 100), weight: whole("the weight", 1, 300).optional(),
+}).refine((v) => v.diastolic < v.systolic, { path: ["diastolic"], message: "This must be below the upper pressure." });
+export const noteSchema = z.object({ text: required("the note"), medicines: z.array(z.object({ name: required("the medicine"), dose: required("how to take it"), days: whole("the days", 1, 365) })), followUpOn: z.string(), followUpFor: z.string() });
+export const clinicalTaskSchema = z.object({ title: required("the task"), patientId: choose("a patient"), assigneeId: choose("a person"), dueOn: date, dueAt: time, priority: z.enum(["Normal", "Urgent"]) });
+export const followUpSchema = z.object({ patientId: choose("a patient"), dueOn: date, reason: required("a reason") });
+export const refundSchema = z.object({ amount: whole("the amount", 1), method: z.enum(["UPI", "Cash", "Card", "Bank transfer"]), reason: required("a reason") });
+export const saleSchema = z.object({ productId: choose("a medicine"), quantity: whole("the quantity", 1, 10_000), method: z.enum(["UPI", "Cash", "Card", "Bank transfer"]) });
+export const stockRequestSchema = z.object({ productId: choose("a product"), quantity: whole("the quantity", 1, 10_000), department: choose("a department") });
+export const tenantSchema = z.object({ name: required("the hospital’s name"), city: required("the city"), kind: z.enum(["Clinic", "Hospital", "Hospital group"]), plan: z.enum(["Clinic", "Hospital", "Enterprise"]), contact: required("the owner’s name"), email, phone });
+export const supportSchema = z.object({ reason: required("a reason"), hours: z.string() });
+export const profileSchema = z.object({ phone, email: optionalEmail, address: z.string(), city: required("the city"), contactName: z.string(), contactRelation: z.string(), contactPhone: optionalPhone });
+export const portalBookingSchema = z.object({ departmentId: choose("a department"), doctorId: choose("a doctor"), date, time: z.string().min(1, "Choose a time slot."), reason: required("the reason for the visit") });
+export const userSchema = z.object({ name: required("the name"), email, phone, roleId: choose("a role"), hospitalId: z.string(), branchIds: z.array(z.string()), departmentId: z.string(), doctorId: z.string(), staffId: z.string(), patientId: z.string(), extra: z.array(z.string()) });
+export const roleSchema = z.object({ name: required("a name"), description: required("what the role is for"), base: z.string() });

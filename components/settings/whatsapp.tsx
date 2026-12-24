@@ -2,10 +2,11 @@
 
 import { z } from "zod";
 import { Button, CopyButton, ProgressTracker, SectionMessage, Switch, toast, useConfirm } from "neev";
+import { isKind } from "@/lib/utils/kind";
 import { FormGrid, PhoneField, SchemaForm, TextField } from "@/components/ui/form";
 import { Panel, Section } from "@/components/ui/layout";
 import { StatusBadge } from "@/components/ui/status";
-import { useList, useSettings } from "@/hooks/use-data";
+import { useAgent, useList, useSettings } from "@/hooks/use-data";
 import { api, saveSettings } from "@/lib/api";
 import { phone, required } from "@/lib/validations";
 import type { Settings } from "@/types";
@@ -19,7 +20,8 @@ const TEMPLATES: [string, string][] = [
 
 export function WhatsAppSettings() {
   const { whatsapp: w } = useSettings();
-  const agent = useList("agents").find((a) => a.id === "AG-4");
+  const agent = useAgent("AG-4");
+  const integration = useList("integrations").find((i) => isKind(i.id, "INT-1"));
   const [confirm, confirmDialog] = useConfirm();
   const details = !!w.businessId && !!w.phoneNumberId;
   const connected = w.status === "Connected";
@@ -29,7 +31,7 @@ export function WhatsAppSettings() {
     const next = { ...w, ...patch };
     next.status = next.businessId && next.phoneNumberId && next.webhookVerified ? "Connected" : next.businessId || next.phoneNumberId ? "Configuration required" : patch.status ?? "Configuration required";
     await saveSettings("whatsapp", next);
-    await api.integrations.update("INT-1", { status: next.status });
+    if (integration) await api.integrations.update(integration.id, { status: next.status });
     if (agent) await api.agents.update(agent.id, { issue: next.status === "Connected" ? undefined : agent.issue ?? "WhatsApp Business is not set up yet." });
     return next;
   };

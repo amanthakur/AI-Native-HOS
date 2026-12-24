@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, DatePicker, Dialog, DialogContent, DialogFooter, Field, SectionMessage, Select, Textarea, toast } from "neev";
+import { useCan, useSession } from "@/hooks/use-session";
 import { useList, useLookup, useSettings } from "@/hooks/use-data";
 import { api } from "@/lib/api";
 import { dayState } from "@/lib/scheduling";
@@ -21,7 +22,8 @@ export async function moveVisit(a: Appointment, doctorId: string, date: string, 
 }
 
 export function RescheduleDialog({ appointment, onClose }: { appointment: Appointment; onClose: () => void }) {
-  const doctors = useList("doctors");
+  const session = useSession();
+  const doctors = useList("doctors").filter((d) => session?.scope !== "own-patients" || d.id === session.user.doctorId);
   const settings = useSettings();
   const [doctorId, setDoctor] = useState(appointment.doctorId);
   const [date, setDate] = useState(appointment.date < today() ? today() : appointment.date);
@@ -71,6 +73,7 @@ const REASONS = ["Patient asked to cancel", "Doctor is not available", "Booked b
 
 export function CancelDialog({ appointment, onClose }: { appointment: Appointment; onClose: () => void }) {
   const doctor = useLookup("doctors")(appointment.doctorId);
+  const undo = useCan()("appointments.edit");
   const { cancelHours } = useSettings().appointments;
   const [late] = useState(() => { const hours = (new Date(`${appointment.date}T${appointment.time}`).getTime() - Date.now()) / 36e5; return hours > 0 && hours < cancelHours; });
   const [reason, setReason] = useState(REASONS[0]);
@@ -79,7 +82,7 @@ export function CancelDialog({ appointment, onClose }: { appointment: Appointmen
     const before = appointment.status;
     onClose();
     await cancelAppointment(appointment.id, reason === "Other" ? note.trim() || "Other" : reason);
-    toast(`Cancelled ${appointment.id}`, { description: `${fmtTime(appointment.time)} with ${doctor?.name} is free again.`, action: { label: "Undo", onClick: () => void api.appointments.update(appointment.id, { status: before, cancelReason: undefined }) } });
+    toast(`Cancelled ${appointment.id}`, { description: `${fmtTime(appointment.time)} with ${doctor?.name} is free again.`, action: !undo ? undefined : { label: "Undo", onClick: () => void api.appointments.update(appointment.id, { status: before, cancelReason: undefined }) } });
   };
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>

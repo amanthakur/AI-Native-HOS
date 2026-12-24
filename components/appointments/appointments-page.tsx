@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, DatePicker, Tabs, TabsList, TabsTrigger, toast } from "neev";
+import { useCan, useSession } from "@/hooks/use-session";
 import { Page } from "@/components/ui/layout";
 import { FilterSelect, matches, Toolbar } from "@/components/ui/toolbar";
 import { toOptions } from "@/components/ui/form";
@@ -16,6 +17,8 @@ const VIEWS = { upcoming: "Upcoming", today: "Today", past: "Past", all: "All" }
 
 export function AppointmentsPage() {
   const open = useUi((s) => s.open);
+  const can = useCan();
+  const mine = useSession()?.scope === "own-patients";
   const [appointments, doctors] = [useBranchList("appointments"), useBranchList("doctors")];
   const departments = useList("departments");
   const [doctor, department, branch] = [useLookup("doctors"), useLookup("departments"), useLookup("branches")];
@@ -43,9 +46,9 @@ export function AppointmentsPage() {
 
   return (
     <Page
-      title="Appointments"
+      title={mine ? "My Appointments" : "Appointments"}
       description="Bookings from the front desk, the website and the AI Receptionist."
-      actions={<><Button icon="download" disabled={!rows.length} onClick={exportList}>Export</Button><Button variant="primary" icon="plus" onClick={() => open({ kind: "new-appointment" })}>Book appointment</Button></>}
+      actions={<>{can("reports.export") && <Button icon="download" disabled={!rows.length} onClick={exportList}>Export</Button>}{can("appointments.create") && <Button variant="primary" icon="plus" onClick={() => open({ kind: "new-appointment" })}>Book appointment</Button>}</>}
     >
       <div className="grid gap-4">
         <Tabs value={view} defaultValue="upcoming" onValueChange={setView}>
@@ -55,8 +58,8 @@ export function AppointmentsPage() {
         </Tabs>
         <Toolbar search={query} onSearch={setQuery} placeholder="Search patient, doctor, reference or phone" onClear={filtering ? () => setF({ date: "", department: "", doctor: "", status: "", source: "" }) : undefined}>
           <div className="w-40"><DatePicker locale="en-IN" placeholder="Any date" value={f.date || null} onChange={(d) => set({ date: d ?? "" })} /></div>
-          <FilterSelect label="Department" all="All departments" value={f.department} onChange={(department) => set({ department, doctor: "" })} options={toOptions(departments)} />
-          <FilterSelect label="Doctor" all="All doctors" value={f.doctor} onChange={(doctor) => set({ doctor })} options={toOptions(doctors.filter((d) => !f.department || d.departmentId === f.department))} />
+          {!mine && <><FilterSelect label="Department" all="All departments" value={f.department} onChange={(department) => set({ department, doctor: "" })} options={toOptions(departments)} />
+          <FilterSelect label="Doctor" all="All doctors" value={f.doctor} onChange={(doctor) => set({ doctor })} options={toOptions(doctors.filter((d) => !f.department || d.departmentId === f.department))} /></>}
           <FilterSelect label="Status" all="Any status" value={f.status} onChange={(status) => set({ status })} options={["Pending", "Confirmed", "Checked in", "Completed", "Cancelled", "No-show"]} />
           <FilterSelect label="Booking source" all="Any source" value={f.source} onChange={(source) => set({ source })} options={["Reception", "WhatsApp", "Website", "AI Agent"]} />
         </Toolbar>

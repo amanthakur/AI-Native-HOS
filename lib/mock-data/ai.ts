@@ -186,16 +186,16 @@ export const seedWorkflows = (now: Date): Workflow[] => [
 ];
 
 export const seedTasks = (): Task[] => [
-  { id: "TSK-1", title: "Approve purchase order PO-104", detail: "Pantoprazole 40 mg is out of stock", href: "/ai-command-centre", branchId: "BR-1", done: false },
-  { id: "TSK-2", title: "Finish WhatsApp Business setup", detail: "Phone number ID is missing", href: "/settings/whatsapp", done: false },
-  { id: "TSK-3", title: "Find cover for tonight’s night shift", detail: "Deepak Yadav is absent at Andheri", href: "/staff", branchId: "BR-2", done: false },
-  { id: "TSK-4", title: "Check stock that expires soon", detail: "Insulin pens and azithromycin first", href: "/inventory?tab=alerts", branchId: "BR-1", done: false },
-  { id: "TSK-5", title: "Call patients who missed a reminder", detail: "2 at Andheri", href: "/appointments", branchId: "BR-2", done: true },
+  { id: "TSK-1", title: "Approve purchase order PO-104", detail: "Pantoprazole 40 mg is out of stock", link: { screen: "command-centre" }, branchId: "BR-1", done: false },
+  { id: "TSK-2", title: "Finish WhatsApp Business setup", detail: "Phone number ID is missing", link: { screen: "settings", params: { section: "whatsapp" } }, done: false },
+  { id: "TSK-3", title: "Find cover for tonight’s night shift", detail: "Deepak Yadav is absent at Andheri", link: { screen: "staff" }, branchId: "BR-2", done: false },
+  { id: "TSK-4", title: "Check stock that expires soon", detail: "Insulin pens and azithromycin first", link: { screen: "stock", params: { tab: "alerts" } }, branchId: "BR-1", done: false },
+  { id: "TSK-5", title: "Call patients who missed a reminder", detail: "2 at Andheri", link: { screen: "appointments" }, branchId: "BR-2", done: true },
 ];
 
 export const seedNotifications = (now: Date): AppNotification[] => [
-  { id: "NTF-1", title: "A patient needs a person now", body: "The AI Receptionist handed over a chat that mentions chest pain.", at: ago(now, 5), unread: true, tone: "danger", href: "/conversations?id=CON-2" },
-  { id: "NTF-2", title: "3 AI actions are waiting for approval", body: "A purchase order, a leave message and payment reminders.", at: ago(now, 18), unread: true, tone: "warning", href: "/ai-command-centre" },
-  { id: "NTF-3", title: "2 reminders were not sent", body: "WhatsApp Business is not set up yet.", at: ago(now, 34), unread: true, tone: "warning", href: "/settings/whatsapp" },
-  { id: "NTF-4", title: "Pantoprazole 40 mg is out of stock", body: "PO-104 is drafted and needs approval.", at: ago(now, 27), unread: false, tone: "neutral", href: "/inventory" },
+  { id: "NTF-1", title: "A patient needs a person now", body: "The AI Receptionist handed over a chat that mentions chest pain.", at: ago(now, 5), unread: true, tone: "danger", link: { screen: "conversations", params: { id: "CON-2" } } },
+  { id: "NTF-2", title: "3 AI actions are waiting for approval", body: "A purchase order, a leave message and payment reminders.", at: ago(now, 18), unread: true, tone: "warning", link: { screen: "command-centre" } },
+  { id: "NTF-3", title: "2 reminders were not sent", body: "WhatsApp Business is not set up yet.", at: ago(now, 34), unread: true, tone: "warning", link: { screen: "settings", params: { section: "whatsapp" } } },
+  { id: "NTF-4", title: "Pantoprazole 40 mg is out of stock", body: "PO-104 is drafted and needs approval.", at: ago(now, 27), unread: false, tone: "neutral", link: { screen: "stock" } },
 ];

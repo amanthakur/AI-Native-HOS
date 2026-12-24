@@ -1,14 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { Button, Combobox, FunnelChart, Icon, SectionMessage, Switch, Textarea, toast } from "neev";
+import { Button, Combobox, EmptyState, FunnelChart, Icon, SectionMessage, Switch, Textarea, toast } from "neev";
+import { useCan } from "@/hooks/use-session";
+import { GoTo } from "@/components/ui/go-to";
+import { isKind } from "@/lib/utils/kind";
 import { ChatMessages } from "@/components/inbox/chat-messages";
 import { Kpis, Page, Section } from "@/components/ui/layout";
 import { StatusBadge } from "@/components/ui/status";
-import { useBranchList, useList, useLookup, useSettings } from "@/hooks/use-data";
+import { useAgent, useBranchId, useBranchList, useList, useSettings } from "@/hooks/use-data";
 import { sum, useDays, within } from "@/hooks/use-totals";
-import { api, saveSettings } from "@/lib/api";
+import { saveSettings, system } from "@/lib/api";
 import { patientSays } from "@/lib/services/conversations";
 import { addDays, today } from "@/lib/utils/dates";
 import { num, pct } from "@/lib/utils/format";
@@ -17,12 +19,15 @@ import { ActivityList } from "./activity-list";
 import { agentStatus, toggleAgent } from "./agent-card";
 
 export function ReceptionistPage() {
-  const agent = useLookup("agents")("AG-1");
-  const activities = useBranchList("activities").filter((a) => a.agentId === "AG-1");
+  const agent = useAgent("AG-1");
+  const activities = useBranchList("activities").filter((a) => isKind(a.agentId, "AG-1"));
   const month = within(useDays(), { from: addDays(today(), -29), to: today() });
   const now = month.at(-1);
   const handoffs = useBranchList("conversations").filter((c) => c.status === "Human handoff").length;
   const settings = useSettings();
+  const anyone = useList("patients").length > 0;
+  const can = useCan();
+  const manage = can("settings.manage");
   if (!agent) return null;
   const enquiries = sum(month, "aiEnquiries");
   const bookings = sum(month, "aiBooked");
@@ -31,25 +36,25 @@ export function ReceptionistPage() {
     <Page
       title="AI Receptionist"
       description="Answers patients, books visits, and knows when to call a person."
-      actions={<div className="flex items-center gap-4"><StatusBadge status={agentStatus(agent)} /><Switch label="Answering patients" checked={agent.enabled} onCheckedChange={(on) => void toggleAgent(agent, on)} /></div>}
+      actions={<div className="flex items-center gap-4"><StatusBadge status={agentStatus(agent)} /><Switch label="Answering patients" disabled={!can("ai.manage_agents")} checked={agent.enabled} onCheckedChange={(on) => void toggleAgent(agent, on)} /></div>}
     >
       <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_27rem]">
         <div className="grid gap-8">
           <Kpis items={[
             { label: "Bookings today", value: num(now?.aiBooked ?? 0), note: `${pct(now?.aiBooked ?? 0, now?.booked ?? 0)} of today’s bookings` },
             { label: "Chats it is handling", value: num(now?.aiEnquiries ?? 0) },
-            { label: "Waiting for a person", value: num(handoffs), note: <Link className="text-accent hover:underline" href="/conversations">Open inbox</Link> },
+            { label: "Waiting for a person", value: num(handoffs), note: <GoTo className="text-accent hover:underline" screen="conversations">Open inbox</GoTo> },
             { label: "Tasks done today", value: num(agent.completed) },
           ]} />
           <Section title="From message to booking" description="Last 30 days, sample totals">
             <FunnelChart title="From message to booking" hideCaption stages={[{ label: "Asked about a visit", value: enquiries }, { label: "Was offered a slot", value: Math.round(bookings + (enquiries - bookings) * 0.55) }, { label: "Booked", value: bookings }]} format={num} />
           </Section>
           <div className="grid gap-8 lg:grid-cols-2">
-            <Section title="How it answers" action={<Link className="text-sm text-accent hover:underline" href="/settings/ai">All AI settings</Link>}>
-              <Greeting key={settings.ai.greeting} />
+            <Section title="How it answers" action={<GoTo screen="settings" params={{ section: "ai" }}>All AI settings</GoTo>}>
+              {manage ? <Greeting key={settings.ai.greeting} /> : <p className="m-0 text-ink-2">“{settings.ai.greeting}”</p>}
               <ul className="rows">
-                <li><span className="grid flex-1">Answer after hours<small className="quiet">When the front desk is closed</small></span><Switch aria-label="Answer after hours" checked={settings.ai.afterHours} onCheckedChange={(afterHours) => void saveSettings("ai", { ...settings.ai, afterHours })} /></li>
-                <li><span className="grid flex-1">Confirm bookings by itself<small className="quiet">Off, bookings wait as Pending</small></span><Switch aria-label="Confirm bookings by itself" checked={settings.appointments.autoConfirm} onCheckedChange={(autoConfirm) => void saveSettings("appointments", { ...settings.appointments, autoConfirm })} /></li>
+                <li><span className="grid flex-1">Answer after hours<small className="quiet">When the front desk is closed</small></span><Switch disabled={!manage} aria-label="Answer after hours" checked={settings.ai.afterHours} onCheckedChange={(afterHours) => void saveSettings("ai", { ...settings.ai, afterHours })} /></li>
+                <li><span className="grid flex-1">Confirm bookings by itself<small className="quiet">Off, bookings wait as Pending</small></span><Switch disabled={!manage} aria-label="Confirm bookings by itself" checked={settings.appointments.autoConfirm} onCheckedChange={(autoConfirm) => void saveSettings("appointments", { ...settings.appointments, autoConfirm })} /></li>
                 <li><span className="grid flex-1">Languages<small className="quiet">This demo answers in English and Hindi</small></span><span className="text-ink-2">{settings.ai.languages.join(", ")}</span></li>
               </ul>
             </Section>
@@ -62,7 +67,7 @@ export function ReceptionistPage() {
           </div>
           <Section title="Recent activity"><ActivityList items={activities} limit={6} /></Section>
         </div>
-        <TestPhone />
+        {anyone ? <TestPhone /> : <Section title="Try it as a patient"><div className="panel"><EmptyState icon="chat" title="Add a doctor and a patient first" description="The test chat books into this hospital’s own calendar." /></div></Section>}
       </div>
     </Page>
   );
@@ -86,9 +91,9 @@ const STARTERS = ["I want to book an appointment with a cardiologist.", "My chil
 function TestPhone() {
   const patients = useList("patients");
   const conversations = useList("conversations");
-  const branchId = useUi((s) => s.branchId);
+  const branchId = useBranchId();
   const open = useUi((s) => s.open);
-  const enabled = useLookup("agents")("AG-1")?.enabled;
+  const enabled = useAgent("AG-1")?.enabled;
   const [patientId, setPatient] = useState(() => (patients.find((p) => p.age > 17 && (branchId === "all" || p.branchId === branchId) && !conversations.some((c) => c.patientId === p.id)) ?? patients[0]).id);
   const [conversationId, setConversation] = useState<string>();
   const [text, setText] = useState("");
@@ -101,7 +106,7 @@ function TestPhone() {
     setText("");
     setTyping(true);
     try {
-      const id = chat?.id ?? (await api.conversations.create({ patientId: patient.id, name: patient.name, phone: patient.phone, branchId: patient.branchId, status: "Open", handler: "ai", unread: 0, messages: [], memory: { step: "idle" } })).id;
+      const id = chat?.id ?? (await system.conversations.create({ patientId: patient.id, name: patient.name, phone: patient.phone, branchId: patient.branchId, status: "Open", handler: "ai", unread: 0, messages: [], memory: { step: "idle" } })).id;
       setConversation(id);
       await patientSays(id, message.trim());
     } finally {
@@ -122,7 +127,7 @@ function TestPhone() {
           </div>
         )}
         {chat?.appointmentId && <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2 text-sm"><span className="flex items-center gap-2"><Icon name="check-circle" className="text-success" />{chat.appointmentId} is in the calendar</span><Button size="xs" onClick={() => open({ kind: "view-appointment", id: chat.appointmentId! })}>View booking</Button></div>}
-        {chat?.handler === "human" && <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2 text-sm"><span>The front desk has this chat now</span><Link className="text-accent hover:underline" href={`/conversations?id=${chat.id}`}>Open in inbox</Link></div>}
+        {chat?.handler === "human" && <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2 text-sm"><span>The front desk has this chat now</span><GoTo className="text-accent hover:underline" screen="conversations" params={{ id: chat.id }}>Open in inbox</GoTo></div>}
         <div className="chat__foot">
           {!enabled && <p className="m-0 text-sm text-warning">The AI Receptionist is paused, so nobody answers here.</p>}
           <div className="chat__compose">

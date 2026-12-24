@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { Button, Drawer, SectionMessage, toast, type IconSource } from "neev";
+import { useCan, useGo, useLink } from "@/hooks/use-session";
 import { Facts, Person, Section } from "@/components/ui/layout";
 import { StatusBadge } from "@/components/ui/status";
 import { useList, useLookup, useSettings } from "@/hooks/use-data";
@@ -18,7 +18,9 @@ const NEXT: Partial<Record<AppointmentStatus, [label: string, to: AppointmentSta
 };
 
 export function AppointmentDrawer({ appointment: a, onClose }: { appointment: Appointment; onClose: () => void }) {
-  const router = useRouter();
+  const goTo = useGo();
+  const link = useLink();
+  const can = useCan();
   const open = useUi((s) => s.open);
   const doctor = useLookup("doctors")(a.doctorId);
   const department = useLookup("departments")(a.departmentId);
@@ -27,11 +29,12 @@ export function AppointmentDrawer({ appointment: a, onClose }: { appointment: Ap
   const settings = useSettings();
   const reminder = settings.whatsapp.reminders ? `${settings.appointments.reminderHours} hours before${settings.whatsapp.status === "Connected" ? "" : ", once WhatsApp is set up"}` : "Off in settings";
   const active = a.status === "Pending" || a.status === "Confirmed";
-  const go = (href: string) => { onClose(); router.push(href); };
+  const go = (...to: Parameters<typeof goTo>) => { onClose(); goTo(...to); };
+  const next = NEXT[a.status]?.filter(([, to]) => can("appointments.edit") || (to === "Checked in" && can("patients.check_in")));
 
   const setStatus = async (status: AppointmentStatus) => {
     const before = a.status;
-    await api.appointments.update(a.id, { status });
+    await api.appointments.update(a.id, status === "Checked in" ? { status, checkedInAt: new Date().toISOString() } : { status });
     toast.success(`${a.patientName}: ${status.toLowerCase()}`, { action: { label: "Undo", onClick: () => void api.appointments.update(a.id, { status: before }) } });
   };
 
@@ -43,10 +46,10 @@ export function AppointmentDrawer({ appointment: a, onClose }: { appointment: Ap
       description={`${fmtWeekday(a.date)} at ${fmtTime(a.time)}, ${a.duration} minutes`}
       footer={
         <div className="flex flex-wrap gap-2">
-          {NEXT[a.status]?.map(([label, to, icon], i) => <Button key={to} variant={i === 0 ? "primary" : "secondary"} icon={icon} onClick={() => setStatus(to)}>{label}</Button>)}
-          {active && <Button onClick={() => open({ kind: "reschedule-appointment", id: a.id })}>Reschedule</Button>}
-          <Button variant="ghost" onClick={() => open({ kind: "edit-appointment", id: a.id })}>Edit</Button>
-          {active && <Button variant="ghost" className="text-danger" onClick={() => open({ kind: "cancel-appointment", id: a.id })}>Cancel visit</Button>}
+          {next?.map(([label, to, icon], i) => <Button key={to} variant={i === 0 ? "primary" : "secondary"} icon={icon} onClick={() => setStatus(to)}>{label}</Button>)}
+          {active && can("appointments.reschedule") && <Button onClick={() => open({ kind: "reschedule-appointment", id: a.id })}>Reschedule</Button>}
+          {can("appointments.edit") && <Button variant="ghost" onClick={() => open({ kind: "edit-appointment", id: a.id })}>Edit</Button>}
+          {active && can("appointments.cancel") && <Button variant="ghost" className="text-danger" onClick={() => open({ kind: "cancel-appointment", id: a.id })}>Cancel visit</Button>}
         </div>
       }
     >
@@ -62,8 +65,8 @@ export function AppointmentDrawer({ appointment: a, onClose }: { appointment: Ap
         ]} />
         <Section title="Related">
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" icon="user" onClick={() => go(`/patients/profile?id=${a.patientId}`)}>Patient profile</Button>
-            {chat && <Button size="sm" icon="chat" onClick={() => go(`/conversations?id=${chat.id}`)}>Conversation</Button>}
+            {link("patient-profile") && <Button size="sm" icon="user" onClick={() => go("patient-profile", { id: a.patientId })}>Patient profile</Button>}
+            {chat && link("conversations") && <Button size="sm" icon="chat" onClick={() => go("conversations", { id: chat.id })}>Conversation</Button>}
           </div>
         </Section>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { toast } from "neev";
+import { useSession } from "@/hooks/use-session";
 import { DateField, FormDialog, FormGrid, NumberInput, SelectField, TextField, toOptions } from "@/components/ui/form";
 import { useList } from "@/hooks/use-data";
 import { api } from "@/lib/api";
@@ -8,8 +9,12 @@ import { today } from "@/lib/utils/dates";
 import { productSchema } from "@/lib/validations";
 import type { Product } from "@/types";
 
+const MEDICINES = ["Tablet", "Capsule", "Syrup", "Injection", "Inhaler", "IV fluid", "Sachet"];
+const SUPPLIES = ["Consumable", "Device", "Equipment"];
+
 export function ProductForm({ product: p, onClose }: { product?: Product; onClose: () => void }) {
   const suppliers = useList("suppliers");
+  const scope = useSession()?.scope;
   return (
     <FormDialog
       open onClose={onClose} title={p ? `Edit ${p.name}` : "Add a product"} schema={productSchema} submitLabel={p ? "Save changes" : "Add product"}
@@ -23,7 +28,7 @@ export function ProductForm({ product: p, onClose }: { product?: Product; onClos
       <FormGrid>
         <TextField name="name" label="Medicine or product name" wide />
         <TextField name="sku" label="SKU" />
-        <SelectField name="category" label="Category" placeholder="Choose" options={["Tablet", "Capsule", "Syrup", "Injection", "Inhaler", "IV fluid", "Sachet", "Consumable", "Device"]} />
+        <SelectField name="category" label="Category" placeholder="Choose" options={scope === "medicines" ? MEDICINES : scope === "supplies" ? SUPPLIES : [...MEDICINES, ...SUPPLIES]} />
         <TextField name="batch" label="Batch number" />
         <TextField name="manufacturer" label="Manufacturer" />
         <SelectField name="supplierId" label="Supplier" placeholder="Choose" options={toOptions(suppliers)} />

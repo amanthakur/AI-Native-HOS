@@ -48,7 +48,7 @@ export function seedPatients(today: ISODate): Patient[] {
       conditions,
       allergies: r.chance(0.25) ? [r.pick(ALLERGIES)] : [],
       medications: conditions.length ? [r.pick(MEDICINES)].map(([name, dose], m) => ({ id: `M-${i}-${m}`, name, dose, since: addDays(registeredOn, -r.int(20, 400)) })) : [],
-      documents: Array.from({ length: r.int(0, 3) }, (_, d) => {
+      documents: Array.from({ length: i === 0 ? 3 : r.int(0, 3) }, (_, d) => {
         const [name, kind] = KINDS[(i + d) % KINDS.length];
         return { id: `D-${i}-${d}`, name, kind, size: r.int(90, 2400) * 1024, uploadedOn: registeredOn };
       }),

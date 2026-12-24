@@ -1,4 +1,4 @@
-import { AuthPanel } from "@/components/layout/auth-panel";
+import { AuthPanel } from "@/components/auth/auth-panel";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (

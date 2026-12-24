@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, Select, Table, Tabs, TabsList, TabsPanel, TabsTrigger, toast, useConfirm } from "neev";
+import { useCan } from "@/hooks/use-session";
 import { DateField, FormDialog, FormGrid, PhoneField, SelectField, TextField, toOptions } from "@/components/ui/form";
 import { Kpis, Page, Person } from "@/components/ui/layout";
 import { RecordTable, type Col } from "@/components/ui/record-table";
@@ -14,17 +15,18 @@ import { fmtDate, fmtWeekday, plural } from "@/lib/utils/format";
 import { staffSchema } from "@/lib/validations";
 import type { Attendance, Shift, Staff } from "@/types";
 
-const ROLES = ["Hospital administrator", "Branch manager", "Receptionist", "Senior nurse", "Nurse", "Pharmacist", "Lab technician", "Billing executive", "Physiotherapist", "Ward assistant"];
+const ROLES = ["Hospital administrator", "Branch manager", "Receptionist", "Senior nurse", "Nurse", "Pharmacist", "Lab technician", "Billing executive", "Physiotherapist", "Store manager", "Ward assistant"];
 const SHIFTS: Shift[] = ["Morning", "Evening", "Night", "Off"];
 const ATTENDANCE: Attendance[] = ["Present", "Late", "Absent", "On leave"];
 
 export function StaffPage() {
+  const can = useCan();
   const staff = useBranchList("staff");
   const [editing, setEditing] = useState<Staff | "new" | null>(null);
   const active = staff.filter((s) => s.status === "Active");
   const count = (a: Attendance) => active.filter((s) => s.attendance === a).length;
   return (
-    <Page title="Staff Management" description={`${plural(active.length, "active person", "active people")}. Doctors have their own page.`} actions={<Button variant="primary" icon="plus" onClick={() => setEditing("new")}>Add staff</Button>}>
+    <Page title="Staff Management" description={`${plural(active.length, "active person", "active people")}. Doctors have their own page.`} actions={can("staff.create") && <Button variant="primary" icon="plus" onClick={() => setEditing("new")}>Add staff</Button>}>
       <Kpis items={[
         { label: "Present today", value: count("Present") + count("Late"), note: `of ${active.length}` },
         { label: "Late", value: count("Late") },
@@ -43,6 +45,7 @@ export function StaffPage() {
 }
 
 function Directory({ staff, onEdit }: { staff: Staff[]; onEdit: (s: Staff) => void }) {
+  const edit = useCan()("staff.edit");
   const branch = useLookup("branches");
   const department = useLookup("departments");
   const [query, setQuery] = useState("");
@@ -58,9 +61,9 @@ function Directory({ staff, onEdit }: { staff: Staff[]; onEdit: (s: Staff) => vo
     { id: "joined", header: "Joined", hide: "lg", sort: (s) => s.joinedOn, cell: (s) => fmtDate(s.joinedOn) },
     { id: "status", header: "Status", sort: (s) => s.status, cell: (s) => <StatusBadge status={s.status} /> },
     { id: "actions", header: "Actions", quiet: true, align: "end", cell: (s) => <RowMenu label={`Actions for ${s.name}`} actions={[
-      { label: "Edit", icon: "edit", onSelect: () => onEdit(s) },
-      { label: s.status === "Active" ? "Make inactive" : "Make active", icon: s.status === "Active" ? "pause" : "play", onSelect: () => { void api.staff.update(s.id, { status: s.status === "Active" ? "Inactive" : "Active" }); toast(`${s.name} is ${s.status === "Active" ? "inactive" : "active"}`); } }, "-",
-      { label: "Remove", icon: "trash", danger: true, onSelect: async () => { if (await confirm({ title: `Remove ${s.name}?`, description: "To keep the record, make them inactive instead.", confirmLabel: "Remove", tone: "danger" })) { await api.staff.remove(s.id); toast(`Removed ${s.name}`); } } },
+      { label: "Edit", allow: edit, icon: "edit", onSelect: () => onEdit(s) },
+      { label: s.status === "Active" ? "Make inactive" : "Make active", allow: edit, icon: s.status === "Active" ? "pause" : "play", onSelect: () => { void api.staff.update(s.id, { status: s.status === "Active" ? "Inactive" : "Active" }); toast(`${s.name} is ${s.status === "Active" ? "inactive" : "active"}`); } }, "-",
+      { label: "Remove", allow: edit, icon: "trash", danger: true, onSelect: async () => { if (await confirm({ title: `Remove ${s.name}?`, description: "To keep the record, make them inactive instead.", confirmLabel: "Remove", tone: "danger" })) { await api.staff.remove(s.id); toast(`Removed ${s.name}`); } } },
     ]} /> },
   ];
   return (
@@ -69,13 +72,14 @@ function Directory({ staff, onEdit }: { staff: Staff[]; onEdit: (s: Staff) => vo
         <FilterSelect label="Role" all="All roles" value={role} onChange={setRole} options={[...new Set(staff.map((s) => s.role))].sort()} />
         <FilterSelect label="Status" all="Any status" value={status} onChange={setStatus} options={["Active", "Inactive"]} />
       </Toolbar>
-      <RecordTable key={query + role + status} label="Staff" rows={rows} rowId={(s) => s.id} columns={columns} initialSort={{ id: "name" }} pageSize={15} onOpen={onEdit} />
+      <RecordTable key={query + role + status} label="Staff" rows={rows} rowId={(s) => s.id} columns={columns} initialSort={{ id: "name" }} pageSize={15} onOpen={edit ? onEdit : undefined} />
       {confirmDialog}
     </div>
   );
 }
 
 function AttendanceToday({ staff }: { staff: Staff[] }) {
+  const edit = useCan()("staff.edit");
   const branch = useLookup("branches");
   return (
     <ul className="rows">
@@ -83,7 +87,7 @@ function AttendanceToday({ staff }: { staff: Staff[] }) {
         <li key={s.id}>
           <span className="min-w-0 flex-1"><Person name={s.name} detail={`${s.role}, ${branch(s.branchId)?.city}`} /></span>
           <span className="hidden sm:block"><StatusBadge status={s.attendance} /></span>
-          <Select className="w-32" size="sm" aria-label={`Attendance for ${s.name}`} value={s.attendance} onChange={(e) => { void api.staff.update(s.id, { attendance: e.target.value as Attendance }); toast(`${s.name}: ${e.target.value.toLowerCase()}`); }}>{ATTENDANCE.map((a) => <option key={a}>{a}</option>)}</Select>
+          <Select disabled={!edit} className="w-32" size="sm" aria-label={`Attendance for ${s.name}`} value={s.attendance} onChange={(e) => { void api.staff.update(s.id, { attendance: e.target.value as Attendance }); toast(`${s.name}: ${e.target.value.toLowerCase()}`); }}>{ATTENDANCE.map((a) => <option key={a}>{a}</option>)}</Select>
         </li>
       ))}
     </ul>
@@ -91,18 +95,19 @@ function AttendanceToday({ staff }: { staff: Staff[] }) {
 }
 
 function Roster({ staff }: { staff: Staff[] }) {
+  const edit = useCan()("staff.edit");
   const days = weekOf(today());
   const next = (s: Shift) => SHIFTS[(SHIFTS.indexOf(s) + 1) % SHIFTS.length];
   return (
     <div className="grid gap-3">
-      <p className="quiet m-0">Morning 7 AM to 3 PM, Evening 3 PM to 11 PM, Night 11 PM to 7 AM. Press a shift to change it.</p>
+      <p className="quiet m-0">Morning 7 AM to 3 PM, Evening 3 PM to 11 PM, Night 11 PM to 7 AM.{edit && " Press a shift to change it."}</p>
       <Table label="Shifts this week" className="roster">
         <thead><tr><th scope="col">Name</th>{days.map((d) => <th key={d} scope="col" className={d === today() ? "text-accent" : ""}>{fmtWeekday(d)}</th>)}</tr></thead>
         <tbody>
           {staff.map((s) => (
             <tr key={s.id}>
               <td><span className="grid whitespace-nowrap">{s.name}<small className="quiet">{s.role}</small></span></td>
-              {days.map((d, i) => <td key={d}><button type="button" className="shift" data-shift={s.roster[i]} aria-label={`${s.name}, ${fmtWeekday(d)}: ${s.roster[i]}. Change to ${next(s.roster[i])}`} onClick={() => void api.staff.update(s.id, { roster: s.roster.map((x, n) => (n === i ? next(x) : x)) })}>{s.roster[i]}</button></td>)}
+              {days.map((d, i) => <td key={d}><button type="button" disabled={!edit} className="shift" data-shift={s.roster[i]} aria-label={`${s.name}, ${fmtWeekday(d)}: ${s.roster[i]}. Change to ${next(s.roster[i])}`} onClick={() => void api.staff.update(s.id, { roster: s.roster.map((x, n) => (n === i ? next(x) : x)) })}>{s.roster[i]}</button></td>)}
             </tr>
           ))}
         </tbody>

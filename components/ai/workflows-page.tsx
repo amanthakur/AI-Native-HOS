@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import { AgentProgress, Button, Dialog, DialogContent, EmptyState, Icon, RelativeTime, Switch, toast, useConfirm, useStepRunner } from "neev";
+import { useCan } from "@/hooks/use-session";
 import { AreaField, FormDialog, FormGrid, SelectField, TextField, toOptions } from "@/components/ui/form";
 import { Page } from "@/components/ui/layout";
 import { RowMenu } from "@/components/ui/toolbar";
@@ -15,6 +16,7 @@ import type { Workflow } from "@/types";
 const TRIGGERS = ["A patient asks for an appointment", "24 hours before an appointment", "An appointment is cancelled", "A visit is completed", "Stock falls below the reorder level", "An invoice is overdue", "Leave is added for a doctor"];
 
 export function WorkflowsPage() {
+  const manage = useCan()("ai.manage_workflows");
   const workflows = useList("workflows");
   const agent = useLookup("agents");
   const [editing, setEditing] = useState<Workflow | "new" | null>(null);
@@ -24,7 +26,7 @@ export function WorkflowsPage() {
     if (await confirm({ title: `Delete “${w.name}”?`, description: "Its run count goes with it.", confirmLabel: "Delete workflow", tone: "danger" })) { await api.workflows.remove(w.id); toast(`Deleted ${w.name}`); }
   };
   return (
-    <Page title="Automation Workflows" description="What starts each one, what it does, and which agent does it." actions={<Button variant="primary" icon="plus" onClick={() => setEditing("new")}>New workflow</Button>}>
+    <Page title="Automation Workflows" description="What starts each one, what it does, and which agent does it." actions={manage && <Button variant="primary" icon="plus" onClick={() => setEditing("new")}>New workflow</Button>}>
       {workflows.length ? (
         <ul className="m-0 grid list-none gap-4 p-0 xl:grid-cols-2">
           {workflows.map((w) => (
@@ -33,8 +35,8 @@ export function WorkflowsPage() {
                 <div className="grid gap-3">
                   <div className="flex items-start gap-3">
                     <div className="min-w-0 flex-1"><h2 className="m-0 text-base font-medium">{w.name}</h2><p className="m-0 text-ink-2">{w.description}</p></div>
-                    <Switch aria-label={`${w.name} on or off`} checked={w.enabled} onCheckedChange={(enabled) => { void api.workflows.update(w.id, { enabled }); toast(`${w.name} is ${enabled ? "on" : "off"}`); }} />
-                    <RowMenu label={`Actions for ${w.name}`} actions={[{ label: "Edit", icon: "edit", onSelect: () => setEditing(w) }, "-", { label: "Delete", icon: "trash", danger: true, onSelect: () => remove(w) }]} />
+                    <Switch disabled={!manage} aria-label={`${w.name} on or off`} checked={w.enabled} onCheckedChange={(enabled) => { void api.workflows.update(w.id, { enabled }); toast(`${w.name} is ${enabled ? "on" : "off"}`); }} />
+                    <RowMenu label={`Actions for ${w.name}`} actions={[{ label: "Edit", allow: manage, icon: "edit", onSelect: () => setEditing(w) }, "-", { label: "Delete", allow: manage, icon: "trash", danger: true, onSelect: () => remove(w) }]} />
                   </div>
                   <ol className="m-0 grid list-none gap-1.5 p-0">
                     <li className="flex items-center gap-2 font-medium"><Icon name="zap" className="text-accent" />{w.trigger}</li>
@@ -49,7 +51,7 @@ export function WorkflowsPage() {
             </li>
           ))}
         </ul>
-      ) : <div className="panel"><EmptyState icon="zap" title="No workflows yet" action={<Button variant="primary" onClick={() => setEditing("new")}>New workflow</Button>} /></div>}
+      ) : <div className="panel"><EmptyState icon="zap" title="No workflows yet" action={manage && <Button variant="primary" onClick={() => setEditing("new")}>New workflow</Button>} /></div>}
       {editing && <WorkflowForm workflow={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />}
       <Dialog open={!!testing} onOpenChange={(o) => !o && setTesting(null)}>{testing && <DialogContent title={`Test: ${testing.name}`} description="A dry run. It changes no records and sends nothing."><TestRun workflow={testing} /></DialogContent>}</Dialog>
       {confirmDialog}

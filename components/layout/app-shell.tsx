@@ -1,28 +1,36 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { SidebarInset, SidebarLayout } from "neev";
-import { GlobalPanels } from "./global-panels";
+import { SectionMessage, SidebarInset, SidebarLayout } from "neev";
+import { useSession } from "@/hooks/use-session";
+import { useDb } from "@/store/db";
 import { DataGate } from "./data-gate";
+import { GlobalPanels } from "./global-panels";
 import { AppSidebar } from "./sidebar-nav";
 import { TopLine } from "./top-line";
-import { useDb } from "@/store/db";
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const ready = useDb((s) => s.ready);
+  const session = useSession();
   return (
     <SidebarLayout>
       <a className="skip" href="#main">Skip to content</a>
-      {ready && <AppSidebar />}
+      {session && <AppSidebar session={session} />}
       <SidebarInset>
-        {ready && <TopLine />}
+        {session && <TopLine session={session} />}
         <main id="main" tabIndex={-1} className="outline-none">
           <DataGate>
+            <PlatformNotice />
             {children}
-            <GlobalPanels />
+            {session && <GlobalPanels />}
           </DataGate>
         </main>
       </SidebarInset>
     </SidebarLayout>
   );
+}
+
+/** A message from Hospital OS, written in System Settings. */
+function PlatformNotice() {
+  const notice = useDb((s) => s.platformSettings.notice);
+  return notice ? <div className="page pb-0"><SectionMessage tone="info" title="From Hospital OS">{notice}</SectionMessage></div> : null;
 }

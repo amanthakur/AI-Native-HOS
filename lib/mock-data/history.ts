@@ -1,10 +1,11 @@
 import type { DailyStat, ISODate } from "@/types";
 import { addDays, dayOf } from "@/lib/utils/dates";
 import { branches, departments } from "./hospital";
+import * as clinic from "./second-hospital";
 import { seeded } from "./random";
 
 export const HISTORY_DAYS = 180;
-const SHARE: Record<string, number> = { "BR-1": 0.5, "BR-2": 0.32, "BR-3": 0.18 };
+const SHARE: Record<string, number> = { "BR-1": 0.5, "BR-2": 0.32, "BR-3": 0.18, "BR-N1": 0.3 };
 const WEIGHTS = [22, 14, 15, 14, 11, 10, 8, 6];
 
 /** Daily totals for the charts, up to yesterday. Today always comes from the live records. */
@@ -16,15 +17,16 @@ export function seedHistory(today: ISODate): DailyStat[] {
     const progress = 1 - back / HISTORY_DAYS;
     const weekday = dayOf(date);
     const rhythm = weekday === 0 ? 0.45 : weekday === 1 ? 1.2 : weekday === 6 ? 1.05 : 1;
-    for (const b of branches) {
+    for (const b of [...branches, clinic.branch]) {
+      const local = b === clinic.branch ? clinic.departments : departments;
       const booked = Math.max(2, Math.round((17 + progress * 9) * SHARE[b.id] * 0.94 * rhythm * (0.85 + r.next() * 0.3)));
       const cancelled = Math.min(booked, Math.round(booked * (0.13 - progress * 0.045) + r.next() * 0.8));
       const noShow = Math.min(booked - cancelled, Math.round(booked * 0.05 * r.next() * 1.6));
       const enquiries = Math.round(booked * (0.7 + r.next() * 0.35));
       const byDepartment: Record<string, number> = {};
       let left = booked;
-      departments.forEach((d, i) => {
-        const n = i === departments.length - 1 ? left : Math.min(left, Math.round((booked * WEIGHTS[i]) / 100 + (r.next() - 0.5)));
+      local.forEach((d, i) => {
+        const n = i === local.length - 1 ? left : Math.min(left, Math.round((booked * WEIGHTS[i]) / 100 + (r.next() - 0.5)));
         byDepartment[d.id] = Math.max(0, n);
         left -= Math.max(0, n);
       });

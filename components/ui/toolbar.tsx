@@ -26,15 +26,17 @@ export function FilterSelect({ label, all, value, onChange, options }: { label: 
   );
 }
 
-export type RowAction = { label: string; icon?: IconSource; onSelect: () => void; danger?: boolean; disabled?: boolean } | "-";
+export type RowAction = { label: string; icon?: IconSource; onSelect: () => void; danger?: boolean; disabled?: boolean; /** False leaves the action out: the person has no permission for it. */ allow?: boolean } | "-";
 
-/** The ••• menu at the end of a row. */
+/** The ••• menu at the end of a row. Nothing shows when the person may do none of it. */
 export function RowMenu({ label, actions }: { label: string; actions: RowAction[] }) {
+  const shown = actions.filter((a) => a === "-" || a.allow !== false).filter((a, i, list) => a !== "-" || (i > 0 && i < list.length - 1));
+  if (!shown.length) return null;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger variant="ghost" size="icon-sm" icon="more" aria-label={label} />
       <DropdownMenuContent align="end">
-        {actions.map((a, i) => (a === "-" ? <DropdownMenuSeparator key={i} /> : <DropdownMenuItem key={a.label} icon={a.icon} tone={a.danger ? "danger" : "default"} disabled={a.disabled} onSelect={a.onSelect}>{a.label}</DropdownMenuItem>))}
+        {shown.map((a, i) => (a === "-" ? <DropdownMenuSeparator key={i} /> : <DropdownMenuItem key={a.label} icon={a.icon} tone={a.danger ? "danger" : "default"} disabled={a.disabled} onSelect={a.onSelect}>{a.label}</DropdownMenuItem>))}
       </DropdownMenuContent>
     </DropdownMenu>
   );

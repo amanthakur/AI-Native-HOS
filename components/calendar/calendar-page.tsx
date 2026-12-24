@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { Button, EmptyState, EventCalendar, SegmentedControl, toast } from "neev";
+import { useCan, useSession } from "@/hooks/use-session";
 import { moveVisit } from "@/components/appointments/appointment-dialogs";
 import { toOptions } from "@/components/ui/form";
 import { Keys, Page } from "@/components/ui/layout";
 import { FilterSelect } from "@/components/ui/toolbar";
-import { useBranchList, useList } from "@/hooks/use-data";
+import { useBranchList, useBusy, useList } from "@/hooks/use-data";
 import { dayState, freeSlots, holdsSlot } from "@/lib/scheduling";
 import { addDays, DAYS_SHORT, dayOf, fromMinutes, startOfWeek, toMinutes, today, weekOf } from "@/lib/utils/dates";
 import { fmtDay, fmtWeekday, plural } from "@/lib/utils/format";
@@ -18,18 +19,21 @@ type View = "day" | "week" | "month";
 const EVENT_TONE: Record<AppointmentStatus, "accent" | "success" | "warning" | "neutral"> = { Pending: "warning", Confirmed: "accent", "Checked in": "accent", Completed: "success", Cancelled: "neutral", "No-show": "neutral" };
 
 export function CalendarPage() {
+  const can = useCan();
+  const session = useSession();
+  const me = session?.scope === "own-patients" ? session.user.doctorId : undefined;
   const open = useUi((s) => s.open);
-  const [visits, doctors, all] = [useBranchList("appointments"), useBranchList("doctors"), useList("appointments")];
+  const [visits, doctors, all] = [useBranchList("appointments"), useBranchList("doctors"), useBusy()];
   const departments = useList("departments");
-  const [view, setView] = useState<View>("day");
+  const [view, setView] = useState<View>(me ? "week" : "day");
   const [date, setDate] = useState<ISODate>(today);
   const [department, setDepartment] = useState("");
   const [doctorId, setDoctorId] = useState("");
 
-  const shown = doctors.filter((d) => (!department || d.departmentId === department) && (!doctorId || d.id === doctorId));
+  const shown = doctors.filter((d) => (!me || d.id === me) && (!department || d.departmentId === department) && (!doctorId || d.id === doctorId));
   const ids = new Set(shown.map((d) => d.id));
   const mine = visits.filter((a) => ids.has(a.doctorId));
-  const one = doctorId ? shown[0] : undefined;
+  const one = doctorId || me ? shown[0] : undefined;
 
   const columns: GridColumn[] =
     view === "day"
@@ -53,7 +57,7 @@ export function CalendarPage() {
   const heading = view === "week" ? `${fmtDay(startOfWeek(date))} to ${fmtDay(addDays(startOfWeek(date), 6))}` : fmtWeekday(date);
 
   return (
-    <Page title="Calendar" description="Press a free slot to book it. Drag a visit to another slot to move it." actions={<Button variant="primary" icon="plus" onClick={() => open({ kind: "new-appointment", defaults: { date: date < today() ? today() : date } })}>Book appointment</Button>}>
+    <Page title={me ? "My Calendar" : "Calendar"} description="Press a free slot to book it. Drag a visit to another slot to move it." actions={can("appointments.create") && <Button variant="primary" icon="plus" onClick={() => open({ kind: "new-appointment", defaults: { date: date < today() ? today() : date } })}>Book appointment</Button>}>
       <div className="grid gap-4">
         <div className="toolbar">
           <SegmentedControl className="toolbar__wide" label="View" value={view} onValueChange={(v) => setView(v as View)} options={[{ value: "day", label: "Day" }, { value: "week", label: "Week" }, { value: "month", label: "Month" }]} />
@@ -66,8 +70,8 @@ export function CalendarPage() {
             </div>
           )}
           <span className="hidden flex-1 md:block" />
-          <FilterSelect label="Department" all="All departments" value={department} onChange={(v) => { setDepartment(v); setDoctorId(""); }} options={toOptions(departments)} />
-          <FilterSelect label="Doctor" all="All doctors" value={doctorId} onChange={setDoctorId} options={toOptions(doctors.filter((d) => !department || d.departmentId === department))} />
+          {!me && <><FilterSelect label="Department" all="All departments" value={department} onChange={(v) => { setDepartment(v); setDoctorId(""); }} options={toOptions(departments)} />
+          <FilterSelect label="Doctor" all="All doctors" value={doctorId} onChange={setDoctorId} options={toOptions(doctors.filter((d) => !department || d.departmentId === department))} /></>}
         </div>
         {!shown.length ? (
           <div className="panel"><EmptyState icon="calendar" title="No doctor matches" description="This branch has no doctor in that department." action={<Button onClick={() => { setDepartment(""); setDoctorId(""); }}>Clear filters</Button>} /></div>

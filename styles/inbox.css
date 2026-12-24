@@ -251,3 +251,25 @@
     animation: none;
   }
 }
+/* On a phone it is the patient who writes, so their own messages are on the right. */
+.phone .bubble[data-from="patient"] {
+  align-self: flex-end;
+  border-radius: 14px 4px 14px 14px;
+  background: var(--nv-fill);
+  box-shadow: none;
+  color: var(--nv-fill-ink);
+}
+.phone .bubble[data-from="patient"] .bubble__foot {
+  color: inherit;
+  opacity: 0.78;
+}
+.phone .bubble[data-from="ai"],
+.phone .bubble[data-from="human"] {
+  align-self: flex-start;
+  border-radius: 4px 14px 14px 14px;
+}
+.phone .bubble[data-from="human"] {
+  background: var(--nv-surface);
+  box-shadow: 0 0 0 1px var(--nv-line);
+  color: var(--nv-ink);
+}

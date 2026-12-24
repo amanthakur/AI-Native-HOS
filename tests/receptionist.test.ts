@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { parseDate, parseTime, respond, type ReceptionistContext } from "@/lib/ai/receptionist";
 import { deskIsOpen } from "@/lib/hours";
+import { oneHospital } from "@/lib/permissions/scope";
 import { createDataset } from "@/lib/mock-data";
 import { addDays, today } from "@/lib/utils/dates";
 import type { BookingMemory } from "@/types";
 
-const db = createDataset();
+const db = oneHospital(createDataset(), "HSP-1");
 const guest: ReceptionistContext = { ...db, appointments: [], patient: { phone: "+91 90000 99999", branchId: "BR-1" } };
 const idle: BookingMemory = { step: "idle" };
 

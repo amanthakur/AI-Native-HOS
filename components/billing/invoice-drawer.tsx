@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Button, Drawer, toast } from "neev";
+import { useCan } from "@/hooks/use-session";
+import { RefundForm } from "@/components/finance/refunds";
 import { FormDialog, FormGrid, NumberInput, SelectField, TextField } from "@/components/ui/form";
 import { Facts, Section } from "@/components/ui/layout";
 import { StatusBadge } from "@/components/ui/status";
@@ -17,19 +19,23 @@ export function InvoiceDrawer({ invoice: i, onClose }: { invoice: Invoice; onClo
   const branch = useLookup("branches")(i.branchId);
   const settings = useSettings();
   const due = invoiceDue(i);
-  const subtotal = invoiceTotal(i) + i.discount;
+  const can = useCan();
+  const [refunding, setRefunding] = useState(false);
+  const subtotal = invoiceTotal(i) + i.discount + (i.credits ?? 0);
   return (
     <>
       <Drawer
         open onOpenChange={(o) => !o && onClose()} title={i.id} description={`${settings.hospital.name}, ${branch?.city}`}
-        footer={<div className="flex gap-2">{due > 0 && <Button variant="primary" onClick={() => setPaying(true)}>Record payment</Button>}<Button icon="printer" onClick={() => window.print()}>Print</Button></div>}
+        footer={<div className="flex gap-2">{due > 0 && can("billing.edit") && <Button variant="primary" onClick={() => setPaying(true)}>Record payment</Button>}{invoicePaid(i) > 0 && can("billing.edit") && <Button onClick={() => setRefunding(true)}>Request refund</Button>}<Button icon="printer" onClick={() => window.print()}>Print</Button></div>}
       >
         <div className="grid gap-6">
           <Facts items={[["Patient", i.patientName], ["Status", <StatusBadge key="s" status={paymentStatus(i)} />], ["Invoice date", fmtDate(i.date)], ["Due date", fmtDate(i.dueDate)]]} />
           <Section title="Charges">
             <ul className="rows">
               {i.items.map((x, n) => <li key={n}><span className="grid flex-1">{x.description}<small className="quiet">{x.kind}{x.quantity > 1 ? `, ${x.quantity} at ${inr(x.rate)}` : ""}</small></span><span className="num">{inr(x.quantity * x.rate)}</span></li>)}
-              {i.discount > 0 && <><li><span className="flex-1 text-ink-2">Subtotal</span><span className="num">{inr(subtotal)}</span></li><li><span className="flex-1 text-ink-2">Discount</span><span className="num">−{inr(i.discount)}</span></li></>}
+              {subtotal > invoiceTotal(i) && <li><span className="flex-1 text-ink-2">Subtotal</span><span className="num">{inr(subtotal)}</span></li>}
+              {i.discount > 0 && <li><span className="flex-1 text-ink-2">Discount</span><span className="num">−{inr(i.discount)}</span></li>}
+              {!!i.credits && <li><span className="flex-1 text-ink-2">Refunded</span><span className="num">−{inr(i.credits)}</span></li>}
               <li><strong className="flex-1 font-medium">Total</strong><strong className="num font-medium">{inr(invoiceTotal(i))}</strong></li>
               <li><span className="flex-1 text-ink-2">Paid</span><span className="num">{inr(invoicePaid(i))}</span></li>
               <li><strong className="flex-1 font-medium">Balance due</strong><strong className="num font-medium">{inr(due)}</strong></li>
@@ -42,6 +48,7 @@ export function InvoiceDrawer({ invoice: i, onClose }: { invoice: Invoice; onClo
           <p className="quiet m-0">{settings.billing.footer}</p>
         </div>
       </Drawer>
+      {refunding && <RefundForm invoice={i} onClose={() => setRefunding(false)} />}
       {paying && (
         <FormDialog
           open onClose={() => setPaying(false)} size="md" title="Record a payment" description={`${i.id}, ${inr(due)} due. This records a payment made elsewhere. No money moves.`} schema={paymentSchema} defaults={{ amount: due, method: settings.billing.methods[0] ?? "UPI", reference: "" }} submitLabel="Record payment"

@@ -1,4 +1,4 @@
-import type { Branch, Department, Doctor, Integration, ISODate, Role, Service, Settings, Staff } from "@/types";
+import type { Branch, Department, Doctor, Integration, ISODate, Service, Settings, Staff } from "@/types";
 import { addDays } from "@/lib/utils/dates";
 
 // Fictional hospital, people and numbers. Any likeness to a real one is a coincidence.
@@ -79,7 +79,7 @@ const staffRows: StaffRow[] = [
   ["Deepak Yadav", "Nurse", 1, 2, "Absent", "Night"], ["Rekha Solanki", "Nurse", 4, 1, "Present", "Evening"],
   ["Imran Khan", "Pharmacist", null, 1, "Present", "Morning"], ["Swati Bhagat", "Pharmacist", null, 2, "On leave", "Evening"],
   ["Prakash Jadhav", "Lab technician", 1, 1, "Present", "Morning"], ["Neelam Gupta", "Billing executive", null, 1, "Present", "Morning"],
-  ["Santosh Kale", "Physiotherapist", 3, 3, "Present", "Evening"],
+  ["Santosh Kale", "Store manager", null, 1, "Present", "Morning"],
 ];
 export function seedStaff(today: ISODate): Staff[] {
   return staffRows.map(([name, role, dep, branch, attendance, shift], i) => ({
@@ -94,17 +94,6 @@ export function seedStaff(today: ISODate): Staff[] {
     roster: Array.from({ length: 7 }, (_, d) => (d === (i + 5) % 7 ? "Off" : shift)),
   }));
 }
-
-export const AREAS = ["Appointments", "Patients", "Medical information", "Conversations", "AI agents", "Inventory", "Billing", "Staff", "Analytics", "Settings"] as const;
-const perms = (levels: string) => Object.fromEntries(AREAS.map((a, i) => [a, levels[i] === "m" ? "manage" : levels[i] === "v" ? "view" : "none"])) as Role["permissions"];
-export const roles: Role[] = [
-  { id: "ROL-1", name: "Administrator", description: "Runs the hospital group. Can change everything.", members: 1, permissions: perms("mmmmmmmmmm"), locked: true },
-  { id: "ROL-2", name: "Branch manager", description: "Runs one branch, without access to medical records.", members: 3, permissions: perms("mm-mvmmmvv") },
-  { id: "ROL-3", name: "Doctor", description: "Own schedule and own patients.", members: 15, permissions: perms("vvmv------") },
-  { id: "ROL-4", name: "Receptionist", description: "Bookings, registration and patient messages.", members: 3, permissions: perms("mm-mv-v---") },
-  { id: "ROL-5", name: "Pharmacist", description: "Stock, suppliers and purchase orders.", members: 2, permissions: perms("-v---m----") },
-  { id: "ROL-6", name: "Billing executive", description: "Invoices and payments.", members: 1, permissions: perms("vv----m-v-") },
-];
 
 export const integrations: Integration[] = [
   { id: "INT-1", name: "WhatsApp Business", description: "Patient messages, booking and reminders", category: "Messaging", status: "Configuration required" },
