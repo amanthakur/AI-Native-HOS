@@ -288,3 +288,16 @@
     content: "";
   }
 }
+/* Let content shrink with the page, down to 320px. */
+.page :is(.grid, .sec) > * {
+  min-width: 0;
+}
+.page .nv-segmented {
+  max-width: 100%;
+}
+@media (max-width: 359px) {
+  .page .nv-segmented button,
+  .page .nv-segmented label {
+    padding-inline: 0.4rem;
+  }
+}
