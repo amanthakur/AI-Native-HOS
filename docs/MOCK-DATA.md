@@ -30,7 +30,7 @@ rows only: they have no patients behind them.
 
 ## Where changes are kept
 
-Records are saved in the browser's `localStorage` under `hospital-os-demo-v2`. Change that key in `store/db.ts` when a
+Records are saved in the browser's `localStorage` under `hospital-os-demo-v3`. Change that key in `store/db.ts` when a
 record's shape changes, so old saved data is not loaded into new code.
 
 The signed-in user is kept apart, under `hospital-os-session`.

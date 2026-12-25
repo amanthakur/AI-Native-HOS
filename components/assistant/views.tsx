@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Avatar, Button, CopyButton, EmptyState, Icon, Markdown, type IconSource } from "neev";
 import { heartPulse } from "neev/icons";
 import { GoTo } from "@/components/ui/go-to";
+import { useGo } from "@/hooks/use-session";
 import { useAsk, useAssistantContext } from "@/hooks/use-assistant";
 import { first, live } from "@/lib/assistant/shared";
 import type { View } from "@/lib/assistant/types";
@@ -32,6 +33,7 @@ export function ViewBody({ view: v }: { view: View }) {
 }
 
 function PatientView({ id }: { id: string }) {
+  const go = useGo();
   const c = useAssistantContext();
   const ask = useAsk();
   const open = useUi((s) => s.open);
@@ -64,6 +66,7 @@ function PatientView({ id }: { id: string }) {
       <div className="sheet-view__do">
         {c.can("patients.write_notes") && <Button size="sm" icon="edit" onClick={() => ask("Write a note", about)}>Note</Button>}
         {c.can("patients.record_vitals") && <Button size="sm" icon={heartPulse} onClick={() => ask("Record vitals", about)}>Vitals</Button>}
+        {clinical && <Button size="sm" icon="doc" onClick={() => go("patient-profile", { id, tab: "records" })}>Reports</Button>}
         {c.can("appointments.create") && <Button size="sm" icon="calendar" onClick={() => ask("Book a visit", about)}>Book</Button>}
       </div>
       {clinical && <section><h3>Vitals</h3>{vitals ? <><dl className="readings"><div><dt>BP</dt><dd>{vitals.systolic}/{vitals.diastolic}</dd></div><div><dt>Pulse</dt><dd>{vitals.pulse}</dd></div><div><dt>Temp</dt><dd>{vitals.temperature.toFixed(1)}°</dd></div><div><dt>Oxygen</dt><dd>{vitals.spo2}%</dd></div></dl><small className="quiet">{fmtDate(toISO(new Date(vitals.at)))}, by {vitals.by}</small></> : <p className="quiet m-0">None recorded</p>}</section>}

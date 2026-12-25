@@ -4,11 +4,13 @@ import { useState } from "react";
 import { Button, Drawer, toast } from "neev";
 import { useCan } from "@/hooks/use-session";
 import { RefundForm } from "@/components/finance/refunds";
+import { RecordViewer } from "@/components/records/viewer";
 import { FormDialog, FormGrid, NumberInput, SelectField, TextField } from "@/components/ui/form";
 import { Facts, Section } from "@/components/ui/layout";
 import { StatusBadge } from "@/components/ui/status";
 import { useLookup, useSettings } from "@/hooks/use-data";
 import { invoiceDue, invoicePaid, invoiceTotal, paymentStatus } from "@/lib/billing";
+import { recordsOf } from "@/lib/records";
 import { recordPayment } from "@/lib/services/operations";
 import { fmtDate, fmtDateTime, inr } from "@/lib/utils/format";
 import { paymentSchema } from "@/lib/validations";
@@ -20,13 +22,14 @@ export function InvoiceDrawer({ invoice: i, onClose }: { invoice: Invoice; onClo
   const settings = useSettings();
   const due = invoiceDue(i);
   const can = useCan();
+  const [page, setPage] = useState(false);
   const [refunding, setRefunding] = useState(false);
   const subtotal = invoiceTotal(i) + i.discount + (i.credits ?? 0);
   return (
     <>
       <Drawer
         open onOpenChange={(o) => !o && onClose()} title={i.id} description={`${settings.hospital.name}, ${branch?.city}`}
-        footer={<div className="flex gap-2">{due > 0 && can("billing.edit") && <Button variant="primary" onClick={() => setPaying(true)}>Record payment</Button>}{invoicePaid(i) > 0 && can("billing.edit") && <Button onClick={() => setRefunding(true)}>Request refund</Button>}<Button icon="printer" onClick={() => window.print()}>Print</Button></div>}
+        footer={<div className="flex gap-2">{due > 0 && can("billing.edit") && <Button variant="primary" onClick={() => setPaying(true)}>Record payment</Button>}{invoicePaid(i) > 0 && can("billing.edit") && <Button onClick={() => setRefunding(true)}>Request refund</Button>}<Button icon="doc" onClick={() => setPage(true)}>Open full bill</Button></div>}
       >
         <div className="grid gap-6">
           <Facts items={[["Patient", i.patientName], ["Status", <StatusBadge key="s" status={paymentStatus(i)} />], ["Invoice date", fmtDate(i.date)], ["Due date", fmtDate(i.dueDate)]]} />
@@ -48,6 +51,7 @@ export function InvoiceDrawer({ invoice: i, onClose }: { invoice: Invoice; onClo
           <p className="quiet m-0">{settings.billing.footer}</p>
         </div>
       </Drawer>
+      {page && <RecordViewer files={recordsOf({ invoices: [i], doctors: [] })} id={i.id} patient={{ id: i.patientId, name: i.patientName, branchId: i.branchId }} onSelect={() => {}} onClose={() => setPage(false)} />}
       {refunding && <RefundForm invoice={i} onClose={() => setRefunding(false)} />}
       {paying && (
         <FormDialog

@@ -7,7 +7,7 @@ import { patientBrief } from "@/lib/assistant/answer";
 import type { Patient } from "@/types";
 
 /** What to know before the visit, put together from the record. Facts only, and only the ones this role may see. */
-export function PatientBrief({ patient: p }: { patient: Patient }) {
+export function PatientBrief({ patient: p, onRecords }: { patient: Patient; onRecords?: () => void }) {
   const c = useAssistantContext();
   const ask = useAsk();
   if (!c) return null;
@@ -20,6 +20,7 @@ export function PatientBrief({ patient: p }: { patient: Patient }) {
       </div>
       <div className="patient-brief__do">
         <Button size="sm" icon="chat" onClick={() => ask("Tell me about this patient", { about: p.id, names: [p.name] })}>Ask about {p.name.split(" ")[0]}</Button>
+        {onRecords && <Button size="sm" icon="doc" onClick={onRecords}>Reports and X-rays</Button>}
         {c.can("appointments.create") && <Button size="sm" onClick={() => ask(`Book ${p.id}`)}>Find a slot</Button>}
       </div>
     </section>

@@ -65,7 +65,9 @@ export type Doctor = {
   leaves: Leave[];
 };
 
-export type PatientDocument = { id: string; name: string; kind: string; size: number; uploadedOn: ISODate };
+/** The drawn examples a demo file can show. */
+export type SampleId = "chest-a" | "chest-b" | "hand" | "knee" | "blood-count" | "lipids" | "thyroid" | "sugar" | "ecg" | "visit-summary" | "referral";
+export type PatientDocument = { id: string; name: string; kind: string; size: number; uploadedOn: ISODate; sample?: SampleId };
 export type Medication = { id: string; name: string; dose: string; since: ISODate };
 
 export type Patient = {

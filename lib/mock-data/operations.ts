@@ -95,8 +95,8 @@ export function seedInvoices(today: ISODate, now: Date, appointments: Appointmen
   return INVOICES.map(([back, paid, method], i) => {
     const visit = visits[i];
     const doctor = doctors.find((d) => d.id === visit.doctorId)!;
-    // Two of them belong to the demo patient account.
-    const patient = i === 3 || i === 10 ? patients[0] : patients.find((p) => p.id === visit.patientId)!;
+    // Four of them belong to the demo patient account.
+    const patient = [3, 4, 10, 14].includes(i) ? patients[0] : patients.find((p) => p.id === visit.patientId)!;
     const items: InvoiceItem[] = [{ description: `Consultation, ${doctor.name}`, kind: "Consultation", quantity: 1, rate: doctor.fee }, ...EXTRAS[i % EXTRAS.length]];
     const discount = i % 6 === 4 ? 100 : 0;
     const total = items.reduce((t, x) => t + x.quantity * x.rate, 0) - discount;

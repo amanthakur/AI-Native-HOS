@@ -16,6 +16,7 @@ import type { Appointment, Doctor, Patient, PaymentMethod, Product, Vitals } fro
 import type { AssistantContext } from "./context";
 import { draftReply } from "./briefing";
 import { report } from "./report";
+import { recordsOf } from "@/lib/records";
 import { askWho, byTime, dayName, findPerson, first, live, parseDate, patientBrief, patientRow, PRONOUN, readTime, visitRow, whoIs, type Intent } from "./shared";
 import type { Block, Memory, Proposal, Reply, Row, Tone } from "./types";
 
@@ -69,6 +70,11 @@ const seen = (p: Patient, reply: Omit<Reply, "about" | "view">): Reply => ({ ...
 type Topic = { test: RegExp; needs?: Permission; read: string; say: (p: Patient, c: AssistantContext) => { text: string; blocks?: Block[] } };
 const TOPICS: Topic[] = [
   { test: /\ballerg\w*/i, needs: "patients.view_medical_history", read: "Read the allergies on record", say: (p) => ({ text: p.allergies.length ? `**${p.name}** has recorded allergies: **${p.allergies.join(", ")}**.` : `No allergies are recorded for **${p.name}**. That can also mean nobody has asked yet.` }) },
+  { test: /\b(x-?rays?|scans?|films?|ecg|lab|blood (tests?|reports?|counts?)|documents?|(old|past|previous|earlier|his|her|their|patient['’]?s?) (reports?|records?|files?))\b/i, needs: "patients.view_medical_history", read: "Read the files on record", say: (p, c) => {
+    const files = recordsOf({ patient: p, doctors: c.list("doctors") });
+    const to = { screen: "patient-profile" as const, params: { id: p.id, tab: "records" } };
+    return files.length ? { text: `**${p.name}** has ${plural(files.length, "file")} on record. I list them, I do not read or explain them.`, blocks: [{ kind: "rows", rows: files.slice(0, 5).map((f) => ({ id: f.id, title: f.title, detail: f.detail, value: fmtDate(f.date), to })), more: { label: "Open all records", to } }] } : { text: `No reports or X-rays are on file for **${p.name}**.` };
+  } },
   { test: /\b(medicines?|medications?|taking|tablets|drugs|prescriptions?|prescribed|currently on)\b/i, needs: "patients.view_medical_history", read: "Read the medicines on record", say: (p) => ({
     text: p.medications.length ? `**${p.name}** has ${plural(p.medications.length, "medicine")} on record.${p.allergies.length ? ` Recorded allergies: **${p.allergies.join(", ")}**.` : ""}` : `No current medicines are recorded for **${p.name}**.`,
     blocks: p.medications.length ? [{ kind: "rows", rows: p.medications.map((m) => ({ id: m.id, title: m.name, detail: m.dose, value: `Since ${fmtDate(m.since)}` })) }] : undefined }) },

@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { useController, useFormContext, useWatch } from "react-hook-form";
-import { Avatar, Button, EmptyState, Icon, SectionMessage, Tabs, TabsList, TabsPanel, TabsTrigger, Textarea, formatBytes, toast, useConfirm } from "neev";
+import { Avatar, Button, EmptyState, Icon, SectionMessage, Tabs, TabsList, TabsPanel, TabsTrigger, Textarea, toast, useConfirm } from "neev";
 import { Home } from "@/components/home/home";
 import { RescheduleDialog } from "@/components/appointments/appointment-dialogs";
 import { SlotPicker } from "@/components/appointments/slot-picker";
-import { InvoicesTable } from "@/components/billing/invoices-table";
+import { RecordLibrary } from "@/components/records/library";
 import { ChatMessages } from "@/components/inbox/chat-messages";
 import { AreaField, DateField, FormGrid, PhoneField, SchemaForm, SelectField, TextField, toOptions } from "@/components/ui/form";
 import { GoTo } from "@/components/ui/go-to";
@@ -48,7 +48,7 @@ export function PortalDashboard() {
       <Kpis columns={3} items={[
         { label: "Upcoming visits", value: upcoming.length, note: <GoTo className="font-medium text-accent no-underline hover:text-ink" screen="portal-appointments">See all</GoTo> },
         { label: "Balance due", value: inr(due), note: <GoTo className="font-medium text-accent no-underline hover:text-ink" screen="portal-bills">{due ? "See my bills" : "Nothing to pay"}</GoTo>, tone: undefined },
-        { label: "Documents", value: me.documents.length, note: <GoTo className="font-medium text-accent no-underline hover:text-ink" screen="portal-documents">Open documents</GoTo> },
+        { label: "Reports and X-rays", value: me.documents.length, note: <GoTo className="font-medium text-accent no-underline hover:text-ink" screen="portal-documents">Open my records</GoTo> },
       ]} />
       <div className="grid gap-8 xl:grid-cols-2">
         <Section title="My doctors">
@@ -202,7 +202,7 @@ function BookingFields() {
   );
 }
 
-function Prescriptions({ limit = 50 }: { limit?: number }) {
+function Prescriptions({ limit }: { limit: number }) {
   const doctor = useLookup("doctors");
   const notes = useList("notes").filter((n) => n.medicines.length).sort((a, b) => b.at.localeCompare(a.at));
   return (
@@ -217,27 +217,23 @@ function Prescriptions({ limit = 50 }: { limit?: number }) {
   );
 }
 
+/** The patient's whole file: X-rays, reports, medicines, prescriptions and bills. */
 export function PortalDocuments() {
   const me = useMe();
   if (!me) return <NoRecord />;
-  return (
-    <Page title="My Documents" actions={<Button icon="printer" onClick={() => window.print()}>Print</Button>}>
-      <Prescriptions />
-      <Section title="Reports and files" description="Shared by the hospital">
-        {me.documents.length ? <ul className="rows">{me.documents.map((d) => <li key={d.id}><Icon name="doc" className="text-ink-3" /><span className="grid min-w-0 flex-1"><span className="truncate">{d.name}</span><small className="quiet">{d.kind}, {formatBytes(d.size)}, {fmtDate(d.uploadedOn)}</small></span><Button size="sm" onClick={() => toast("This demo has no file behind the name", { description: "The real product opens it from private storage." })}>Open</Button></li>)}</ul> : <div className="panel"><EmptyState icon="doc" title="No documents yet" /></div>}
-      </Section>
-    </Page>
-  );
+  return <Page title="My Records" description="Your X-rays, reports, medicines, prescriptions and bills. Press one to open it."><RecordLibrary patient={me} /></Page>;
 }
 
 export function PortalBills() {
+  const me = useMe();
   const invoices = useList("invoices");
   const due = invoices.reduce((n, i) => n + invoiceDue(i), 0);
   const { upiId } = useSettings().billing;
+  if (!me) return <NoRecord />;
   return (
-    <Page title="My Bills" description="Open a bill to see what it is for and what you have paid.">
+    <Page title="My Bills" description="Press a bill to open it in full.">
       <Kpis columns={2} items={[{ label: "To pay", value: inr(due), note: due && upiId ? `At any counter, or by UPI to ${upiId} (demo, do not pay)` : "Nothing due" }, { label: "Bills", value: invoices.length }]} />
-      <InvoicesTable rows={invoices} hidePatient />
+      <RecordLibrary patient={me} only="bill" />
     </Page>
   );
 }

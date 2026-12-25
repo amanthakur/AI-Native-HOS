@@ -6,6 +6,7 @@ import { ROLES, type BaseRole } from "@/lib/permissions/roles";
 import { busyTimes, isMedicine, visible } from "@/lib/permissions/scope";
 import { decideRefund, requestRefund } from "@/lib/services/finance";
 import { decideSupport, grantState, requestSupport, saveOwnAccount } from "@/lib/services/people";
+import { comparable, labRows, medicinesOf, recordsOf } from "@/lib/records";
 import { sell } from "@/lib/services/supply";
 import { AREAS, findRoute, mayOpen, pathFor, routesOf } from "@/lib/routes/registry";
 import { invoiceDue, invoicePaid } from "@/lib/billing";
@@ -127,6 +128,48 @@ describe("what each role sees", () => {
   });
   it("gives medical information to clinical roles only", () => {
     expect(ROLES.filter((r) => r.permissions.includes("patients.view_medical_history")).map((r) => r.id)).toEqual(["doctor", "nurse"]);
+  });
+});
+
+describe("a patient's records", () => {
+  const files = (role: BaseRole) => {
+    const patient = see("patients", role).find((p) => p.id === "PT-1001");
+    return patient && recordsOf({ patient, notes: see("notes", role).filter((n) => n.patientId === patient.id), doctors: db.doctors });
+  };
+  it("shows the patient films, reports, prescriptions and only their own bills", () => {
+    const [patient] = see("patients", "patient");
+    const list = recordsOf({ patient, notes: see("notes", "patient"), invoices: see("invoices", "patient"), doctors: db.doctors });
+    expect(new Set(list.map((f) => f.kind))).toEqual(new Set(["scan", "report", "prescription", "bill"]));
+    expect(list.filter((f) => f.invoice).every((f) => f.invoice!.patientId === "PT-1001")).toBe(true);
+    expect(list.map((f) => f.date)).toEqual(list.map((f) => f.date).sort().reverse());
+  });
+  it("shows the treating doctor the same clinical files, written by any doctor", () => {
+    expect(files("doctor")!.map((f) => f.id)).toEqual(files("patient")!.map((f) => f.id));
+    expect(as("doctor").can("billing.view")).toBe(false);
+  });
+  it("opens the records to clinical roles and to no other staff", () => {
+    for (const r of ROLES) expect(as(r.id).can("patients.view_medical_history"), r.id).toBe(["doctor", "nurse"].includes(r.id));
+  });
+  it("finds the earlier film of the same part, to compare", () => {
+    const films = files("doctor")!.filter((f) => f.title === "Chest X-ray");
+    expect(comparable(files("doctor")!, films[0]).map((f) => f.id)).toEqual([films[1].id]);
+  });
+  it("puts finished medicines after the ones taken now", () => {
+    const [patient] = see("patients", "patient");
+    const list = medicinesOf(patient, see("notes", "patient"), db.doctors, "2099-01-01");
+    expect(list.filter((m) => m.to).every((m) => !m.now)).toBe(true);
+    expect(list.findIndex((m) => !m.now)).toBeGreaterThanOrEqual(list.filter((m) => m.now).length);
+  });
+  it("prints laboratory numbers that agree with each other and never change", () => {
+    const at = (id: string, sample: "blood-count" | "lipids") => labRows({ id, sample, name: "", kind: "", size: 0, uploadedOn: "2026-01-01" }, true);
+    const n = (rows: ReturnType<typeof at>, t: string) => Number(rows.find((r) => r.test.startsWith(t))!.value.replace(/,/g, ""));
+    for (let i = 0; i < 40; i++) {
+      const blood = at(`D-${i}`, "blood-count");
+      expect(blood).toEqual(at(`D-${i}`, "blood-count"));
+      expect(Math.abs((n(blood, "Packed") * 10) / n(blood, "Red") - n(blood, "MCV"))).toBeLessThan(0.6);
+      const fats = at(`D-${i}`, "lipids");
+      expect(n(fats, "Total")).toBe(n(fats, "HDL") + n(fats, "LDL") + n(fats, "VLDL"));
+    }
   });
 });
 

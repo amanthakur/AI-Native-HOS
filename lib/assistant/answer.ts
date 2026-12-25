@@ -6,6 +6,7 @@ import { labelOf } from "@/lib/permissions/permissions";
 import { mayOpen, routesOf } from "@/lib/routes/registry";
 import { dayState, freeSlots, nextFree } from "@/lib/scheduling";
 import { api } from "@/lib/api";
+import { medicinesOf, recordsOf } from "@/lib/records";
 import { bookAppointment, cancelAppointment } from "@/lib/services/appointments";
 import { checkIn } from "@/lib/services/clinical";
 import { decideRefund } from "@/lib/services/finance";
@@ -242,10 +243,18 @@ const INTENTS: Intent[] = [
     },
   },
   {
-    id: "my-documents", needs: ["portal.view"], test: /\b(prescriptions?|documents?|reports?|medicines?)\b/i,
-    run: (_t, c) => {
-      const list = c.list("notes").filter((n) => n.medicines.length).sort((a, b) => b.at.localeCompare(a.at));
-      return { text: list.length ? `Your latest prescription is from **${c.find("doctors", list[0].doctorId)?.name}**, ${fmtDate(list[0].at.slice(0, 10))}. Please ask them before you change anything.` : "There is no prescription on your record.", read: ["Read your prescriptions"], blocks: list.length ? [{ kind: "rows", rows: list[0].medicines.map((m, i) => ({ id: String(i), title: m.name, detail: m.dose, value: plural(m.days, "day") })), more: { label: "Open my documents", to: { screen: "portal-documents" } } }] : undefined };
+    id: "my-documents", needs: ["portal.view"], test: /\b(prescriptions?|documents?|records?|reports?|medicines?|x-?rays?|scans?|ecg|blood tests?)\b/i,
+    run: (text, c) => {
+      const patient = c.list("patients")[0];
+      const [notes, doctors] = [c.list("notes"), c.list("doctors")];
+      const more = { label: "Open my records", to: { screen: "portal-documents" as const } };
+      if (patient && /\b(prescriptions?|medicines?)\b/i.test(text)) {
+        const list = medicinesOf(patient, notes, doctors);
+        const now = list.filter((m) => m.now);
+        return { text: list.length ? `You have ${plural(now.length, "medicine")} on record now. Please ask your doctor before you change anything.` : "There is no medicine on your record.", read: ["Read your prescriptions"], blocks: list.length ? [{ kind: "rows", rows: (now.length ? now : list).slice(0, 5).map((m) => ({ id: m.id, title: m.name, detail: m.dose, value: m.to ? `Until ${fmtDate(m.to)}` : `Since ${fmtDate(m.from)}` })), more }] : undefined };
+      }
+      const files = recordsOf({ patient, doctors }).filter((f) => !/x-?ray|scan/i.test(text) || f.kind === "scan");
+      return { text: files.length ? `You have ${plural(files.length, "file")} here. Your doctor can explain what they mean.` : "There is nothing like that on your record yet.", read: ["Read your records"], blocks: files.length ? [{ kind: "rows", rows: files.slice(0, 5).map((f) => ({ id: f.id, title: f.title, detail: f.detail, value: fmtDate(f.date), to: more.to })), more }] : undefined };
     },
   },
   {

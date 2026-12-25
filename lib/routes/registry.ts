@@ -134,7 +134,7 @@ export const AREAS: Record<Area, RouteGroup[]> = {
     { title: "My care", routes: [
       r("ask", "ask", "Ask", "portal.view", chatSpark),
       r("dashboard", "portal-dashboard", "My Dashboard", "portal.view", "home"), r("book", "portal-book", "Book Appointment", "portal.book", calendarPlus), r("appointments", "portal-appointments", "My Appointments", "portal.view", calendarDays),
-      r("documents", "portal-documents", "My Documents", "portal.view", "doc"), r("bills", "portal-bills", "My Bills", "portal.view", "rupee"), r("messages", "portal-messages", "Messages", "portal.view", "chat"), r("profile", "portal-profile", "My Profile", "portal.view", "user", { own: true }),
+      r("documents", "portal-documents", "My Records", "portal.view", "doc"), r("bills", "portal-bills", "My Bills", "portal.view", "rupee"), r("messages", "portal-messages", "Messages", "portal.view", "chat"), r("profile", "portal-profile", "My Profile", "portal.view", "user", { own: true }),
     ] },
   ],
 };

@@ -55,6 +55,24 @@ The lists, summaries and suggested replies follow written rules in `lib/assistan
 
 ![The inbox](docs/assets/inbox.jpg)
 
+## Records
+
+A patient opens **My Records**. A doctor or nurse opens a patient and presses **Reports and X-rays**. Both see the same file:
+X-rays, laboratory reports, ECG, letters, medicines taken now and before, and prescriptions. Patients also see their bills.
+
+- **Every file opens in full**, as an A4 page or as a film on black, with the rest of the file beside it. The arrow keys walk
+  through it.
+- **Films** can be zoomed, moved, made lighter, turned black on white, and compared with an earlier one of the same part.
+- **Print or save PDF** gives one A4 page.
+- **Who sees it.** Patients see their own file, doctors their own patients, nurses the ones assigned to them. Owners,
+  administrators and the front desk have no Records tab. Bills need the billing permission, which doctors do not hold. When
+  staff open a file, the audit log records its number.
+
+Everything in it is a sample and says so on the page. The X-rays are computed from simple shapes by `scripts/draw_xrays.py`, so they
+show nobody. The app lists files. It does not read or explain them.
+
+![An X-ray compared with an earlier one](docs/assets/records.jpg)
+
 ## My profile
 
 The picture at the top right opens a menu, and its first line opens **My Profile**. All ten roles have one at `/<area>/profile`.
@@ -167,7 +185,7 @@ To start over, press **Reset demo data** under Settings (owner) or System Settin
 | `/finance` | Ask, Dashboard, Invoices, Payments, Refunds, Outstanding, Reports with reconciliation |
 | `/nurse` | Ask, Dashboard, Assigned Patients, Check-in, Vitals, Clinical Tasks, Follow-ups |
 | `/inventory` | Ask, Dashboard, Inventory and stock requests, Products, Movements, Suppliers, Purchase Orders, Reports |
-| `/patient` | Ask, Dashboard, Book, Appointments, Documents, Bills, Messages, Profile |
+| `/patient` | Ask, Dashboard, Book, Appointments, Records, Bills, Messages, Profile |
 
 ## How access works
 

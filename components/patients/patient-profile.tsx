@@ -2,22 +2,21 @@
 
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Avatar, Button, EmptyState, FileUploader, formatBytes, Icon, SectionMessage, Select, Tabs, TabsList, TabsPanel, TabsTrigger, toast } from "neev";
+import { Avatar, Button, EmptyState, SectionMessage, Select, Tabs, TabsList, TabsPanel, TabsTrigger, toast } from "neev";
 import { useCan, useGo } from "@/hooks/use-session";
 import { Medical, Notes } from "@/components/clinical/patient-clinical";
 import { assignNurse } from "@/lib/services/clinical";
 import { AppointmentsTable } from "@/components/appointments/appointments-table";
 import { InvoicesTable } from "@/components/billing/invoices-table";
+import { RecordLibrary } from "@/components/records/library";
 import { ChatMessages } from "@/components/inbox/chat-messages";
 import { Facts, Kpis, Section } from "@/components/ui/layout";
 import { StatusBadge } from "@/components/ui/status";
 import { useList, useLookup } from "@/hooks/use-data";
-import { api } from "@/lib/api";
 import { invoiceDue } from "@/lib/billing";
 import { today } from "@/lib/utils/dates";
 import { fmtDate, fmtTime, fmtWeekday, inr, plural } from "@/lib/utils/format";
 import { useUi } from "@/store/ui";
-import type { Patient } from "@/types";
 import { PatientBrief } from "./patient-brief";
 import { PatientForm } from "./patient-form";
 
@@ -25,7 +24,8 @@ export function PatientProfile() {
   const go = useGo();
   const can = useCan();
   const nurses = useList("staff").filter((x) => /nurse/i.test(x.role) && x.status === "Active");
-  const patient = useLookup("patients")(useSearchParams().get("id") ?? undefined);
+  const query = useSearchParams();
+  const patient = useLookup("patients")(query.get("id") ?? undefined);
   const branch = useLookup("branches")(patient?.branchId);
   const doctor = useLookup("doctors");
   const visits = useList("appointments").filter((a) => a.patientId === patient?.id);
@@ -33,7 +33,7 @@ export function PatientProfile() {
   const chats = useList("conversations").filter((c) => c.patientId === patient?.id);
   const open = useUi((s) => s.open);
   const [editing, setEditing] = useState(false);
-  const [tab, setTab] = useState("overview");
+  const [tab, setTab] = useState(query.get("tab") ?? "overview");
 
   if (!patient) return <div className="page"><EmptyState icon="user" headingLevel={2} title="This patient is not on the list" description="It may belong to another doctor or branch, or the link is wrong." action={<Button variant="primary" onClick={() => go("patients")}>See all patients</Button>} /></div>;
   const p = patient;
@@ -54,13 +54,14 @@ export function PatientProfile() {
         {can("appointments.create") && <Button variant="primary" icon="plus" onClick={() => open({ kind: "new-appointment", defaults: { patientId: p.id } })}>Book visit</Button>}
       </header>
       {clinical && p.allergies.length > 0 && <SectionMessage tone="warning" title={`Allergies: ${p.allergies.join(", ")}`} />}
-      <PatientBrief patient={p} />
+      <PatientBrief patient={p} onRecords={clinical && tab !== "records" ? () => setTab("records") : undefined} />
       <Tabs value={tab} defaultValue="overview" onValueChange={setTab} variant="line">
         <div className="overflow-x-auto">
           <TabsList aria-label="Patient profile">
             <TabsTrigger value="overview">Overview</TabsTrigger>
+            {clinical && <TabsTrigger value="records">Records</TabsTrigger>}
             <TabsTrigger value="appointments">Appointments</TabsTrigger>
-            {clinical && <><TabsTrigger value="medical">Medical information</TabsTrigger><TabsTrigger value="notes">Notes</TabsTrigger><TabsTrigger value="documents">Documents</TabsTrigger></>}
+            {clinical && <><TabsTrigger value="medical">Medical information</TabsTrigger><TabsTrigger value="notes">Notes</TabsTrigger></>}
             {money && <TabsTrigger value="billing">Billing</TabsTrigger>}
             {can("conversations.view") && <TabsTrigger value="conversations">Conversations</TabsTrigger>}
           </TabsList>
@@ -77,7 +78,7 @@ export function PatientProfile() {
         <TabsPanel value="appointments" className="pt-6"><AppointmentsTable rows={visits} hidePatient newestFirst emptyTitle="No visits yet" /></TabsPanel>
         {clinical && <TabsPanel value="medical" className="pt-6"><Medical patient={p} /></TabsPanel>}
         {clinical && <TabsPanel value="notes" className="pt-6"><Notes patient={p} /></TabsPanel>}
-        {clinical && <TabsPanel value="documents" className="pt-6"><Documents patient={p} /></TabsPanel>}
+        {clinical && <TabsPanel value="records" className="pt-6"><RecordLibrary patient={p} manage /></TabsPanel>}
         {money && <TabsPanel value="billing" className="pt-6"><InvoicesTable rows={invoices} hidePatient /></TabsPanel>}
         {can("conversations.view") && <TabsPanel value="conversations" className="grid gap-6 pt-6">
           {chats.length ? chats.map((c) => (
@@ -88,29 +89,6 @@ export function PatientProfile() {
         </TabsPanel>}
       </Tabs>
       {editing && <PatientForm patient={p} onClose={() => setEditing(false)} />}
-    </div>
-  );
-}
-
-function Documents({ patient: p }: { patient: Patient }) {
-  const add = async (files: File[]) => {
-    await api.patients.update(p.id, { documents: [...files.map((f, i) => ({ id: `D-${Date.now()}-${i}`, name: f.name, kind: f.type.startsWith("image/") ? "Image" : "Document", size: f.size, uploadedOn: today() })), ...p.documents] });
-    toast.success(`Added ${plural(files.length, "document")}`, { description: "The demo keeps the name and size only. The file itself is not saved." });
-  };
-  return (
-    <div className="grid gap-6">
-      <FileUploader label="Patient documents" files={[]} onAdd={add} accept="image/*,.pdf" maxSize={10 * 1024 * 1024} multiple hint="PDF or images, up to 10 MB. Files never leave this browser." />
-      {p.documents.length ? (
-        <ul className="rows">
-          {p.documents.map((d) => (
-            <li key={d.id}>
-              <Icon name="doc" className="text-ink-3" />
-              <span className="grid min-w-0 flex-1"><span className="truncate">{d.name}</span><small className="quiet">{d.kind}, {formatBytes(d.size)}, {fmtDate(d.uploadedOn)}</small></span>
-              <Button size="icon-sm" variant="ghost" icon="trash" aria-label={`Delete ${d.name}`} onClick={() => { const before = p.documents; void api.patients.update(p.id, { documents: before.filter((x) => x.id !== d.id) }); toast(`Deleted ${d.name}`, { action: { label: "Undo", onClick: () => void api.patients.update(p.id, { documents: before }) } }); }} />
-            </li>
-          ))}
-        </ul>
-      ) : <p className="quiet m-0">No documents yet.</p>}
     </div>
   );
 }

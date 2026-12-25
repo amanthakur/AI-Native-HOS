@@ -8,7 +8,8 @@ import { createDataset, type Dataset } from "@/lib/mock-data";
 type Db = Dataset & { ready: boolean };
 const empty = { seededOn: "", ready: false } as unknown as Db;
 
-export const STORAGE_KEY = "hospital-os-demo-v2";
+/** A new number starts everyone on fresh sample data. The old copy is removed, so it does not fill the browser's storage. */
+export const STORAGE_KEY = "hospital-os-demo-v3";
 
 export const useDb = create<Db>()(
   persist(() => empty, {
@@ -22,6 +23,7 @@ export const useDb = create<Db>()(
 /** Loads the saved demo, or makes a new one the first time. */
 export async function openDemo() {
   try {
+    localStorage.removeItem("hospital-os-demo-v2");
     await useDb.persist.rehydrate();
   } catch {
     /* Saved data can't be read, or storage is blocked: start again. */
