@@ -28,6 +28,15 @@ export async function saveUser(input: UserInput, user?: AppUser, invite = true) 
   await api.users.create({ ...input, logins: [], status: invite ? "Invited" : "Active" });
 }
 
+/** What people may change about themselves. Role, email and branches stay with an administrator, so nothing else is copied. */
+export async function saveOwnAccount(patch: Partial<Pick<AppUser, "callMe" | "phone" | "photo">>) {
+  const me = getSession()?.user;
+  if (!me) return;
+  const allowed = Object.fromEntries((["callMe", "phone", "photo"] as const).filter((k) => k in patch).map((k) => [k, patch[k] || undefined]));
+  await system.users.update(me.id, allowed);
+  void audit("Changed own profile", Object.keys(allowed).join(", "), "Users");
+}
+
 /** Signs a new hospital up: its own settings, one branch, and an owner who gets an invitation. */
 export async function onboardHospital(v: { name: string; city: string; kind: Tenant["kind"]; plan: PlanName; contact: string; email: string; phone: string }) {
   if (taken(v.email)) throw new Error("Another account already uses that email.");

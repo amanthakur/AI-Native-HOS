@@ -55,11 +55,23 @@ The lists, summaries and suggested replies follow written rules in `lib/assistan
 
 ![The inbox](docs/assets/inbox.jpg)
 
+## My profile
+
+The picture at the top right opens a menu, and its first line opens **My Profile**. All ten roles have one at `/<area>/profile`.
+
+- **A badge** with photo, name, role, ID and place of work. The photo is cut small and stays in the browser.
+- **Account.** What the app calls you, your mobile number, light or dark, and the branch you work in now. Name, email and
+  role stay with an administrator.
+- **What I can do** lists the role in plain words. **Sign-ins** shows the last ones.
+- A doctor also sees their practice, and a patient their record and contact details.
+
+![My profile](docs/assets/profile.jpg)
+
 ## Colour and components
 
 | Colour | Role |
 | --- | --- |
-| `#102A43` Deep Navy | The sidebar, the stage, main buttons, your messages, text |
+| `#102A43` Deep Navy | The stage, the profile badge, main buttons, your messages, text |
 | `#087E8B` Teal | Links, icons, the first chart colour, the glow on the stage |
 | `#20BFA9` Mint | Live and now: the day line, the assistant, the page you are on, main buttons in dark mode |
 | `#F4F8FB` Cool White, `#FFFFFF` White | The ground, and the cards on it |

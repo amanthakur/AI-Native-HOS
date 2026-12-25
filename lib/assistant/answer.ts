@@ -378,7 +378,7 @@ export function answer(input: string, c: AssistantContext, memory: Memory = {}):
   if (MEDICAL.test(text)) return factsInstead(text, c, memory) ?? { text: c.session.base === "patient" ? "I can’t give medical advice. I can book you a visit with a doctor, or you can write to the front desk." : "I can’t advise on diagnosis, medicines or treatment. I can find the record, the visit or a free slot.", read: [], next: c.session.base === "patient" ? ["Book a general check-up"] : suggestions(c).slice(0, 2) };
   if (/^(open|go to|take me to|show)\b/i.test(text)) {
     const want = text.replace(/^(open|go to|take me to|show)( me)?( the| my)?\s*/i, "").toLowerCase().replace(/ (page|screen)$/, "");
-    const route = want.length > 2 && routesOf(c.session.area).filter((r) => r.icon && mayOpen(r, c.session.base, c.can)).find((r) => r.title.toLowerCase().includes(want));
+    const route = want.length > 2 && routesOf(c.session.area).filter((r) => (r.icon || r.own) && mayOpen(r, c.session.base, c.can)).find((r) => r.title.toLowerCase().includes(want));
     if (route) return { text: `Opening **${route.title}**.`, read: [], go: { screen: route.screen } };
   }
   // Asked to do something this role may not do, say so. Never answer a nearby question instead.

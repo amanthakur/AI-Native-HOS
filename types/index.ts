@@ -386,6 +386,10 @@ export type AppUser = {
   patientId?: string;
   status: AccountStatus;
   mustReset?: boolean;
+  /** How the app greets them. */
+  callMe?: string;
+  /** A small picture, as a data address. In this demo it stays in the browser. */
+  photo?: string;
   logins: { at: ISODateTime; device: string; ok: boolean }[];
 };
 

@@ -52,7 +52,7 @@ export function AppSidebar({ session }: { session: Session }) {
               <SidebarGroupLabel>{g.title}</SidebarGroupLabel>
               {links.map((r) => (
                 <SidebarItem key={r.path} as={Link} href={`/${session.area}/${r.path}`} icon={r.icon} active={active?.path === r.path && !(r.screen === "ask" && chatting)} onClick={r.screen === "ask" ? start : undefined} end={r.count && counts[r.count] > 0 ? <CounterLabel count={counts[r.count]} label={WORDS[r.count]} tone="accent" /> : undefined}>
-                  {r.title}
+                  {r.short ?? r.title}
                 </SidebarItem>
               ))}
             </Fragment>

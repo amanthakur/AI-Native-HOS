@@ -1,7 +1,7 @@
 /* Hospital OS on Neev, in the hospital's own colours. Only tokens change here.
 
    The eight brand colours and the job of each:
-   --navy   #102a43  Primary. The frame, the stage, main buttons, headings and text.
+   --navy   #102a43  Primary. The stage, main buttons, headings and text.
    --teal   #087e8b  Secondary. Links, icons, the chosen thing, the first chart colour.
    --mint   #20bfa9  Accent. Live and now: the day line, the assistant, focus on navy. 2.3:1 on white, so never text there.
    --cool   #f4f8fb  The ground.   --nv-surface #ffffff  Cards.
@@ -142,29 +142,10 @@
   --nv-chart-5: #a78be0;
   --nv-chart-rest: #2e5273;
 }
-/* The sidebar is the navy frame on every page. Its tokens are the dark ones, whatever the page is. */
+/* The sidebar is a white sheet lying on the ground, like the cards. Navy is left for the stage, so there is one dark thing on a page. */
 .nv-shell .nv-sidebar,
 .nv-sidebar-drawer {
-  --nv-side-bg: var(--navy);
-  --nv-surface: rgb(244 248 251 / 0.1);
-  --nv-surface-hover: rgb(244 248 251 / 0.16);
-  --nv-surface-sunken: rgb(244 248 251 / 0.07);
-  --nv-hover: rgb(244 248 251 / 0.08);
-  --nv-selected: rgb(32 191 169 / 0.18);
-  --nv-ink: #ffffff;
-  --nv-ink-2: #c6d7e5;
-  --nv-ink-3: #a3bacd;
-  --nv-line: rgb(244 248 251 / 0.12);
-  --nv-line-strong: rgb(244 248 251 / 0.2);
-  --nv-accent: var(--mint);
-  --nv-accent-ink: var(--navy);
-  --nv-surface-2: rgb(244 248 251 / 0.16);
-  --nv-focus-ring: 0 0 0 2px var(--navy), 0 0 0 4px var(--mint);
-  --card-shadow: none;
-  color: var(--nv-ink);
-}
-.dark :is(.nv-shell .nv-sidebar, .nv-sidebar-drawer) {
-  --nv-side-bg: #0c2136;
+  --nv-side-bg: var(--nv-surface);
 }
 /* Status dots carry the brand's own status colours. The word beside them carries the meaning. */
 .nv-lozenge[data-tone="success"]:not([data-bold]) { --tone: var(--ok); }

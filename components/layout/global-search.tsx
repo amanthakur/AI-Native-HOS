@@ -30,7 +30,7 @@ export function GlobalSearch({ open, onOpenChange, session }: { open: boolean; o
       ...(can("patients.create") ? [{ id: "new-patient", label: "Register a patient", icon: "user" as const, onSelect: () => show({ kind: "register-patient" }) }] : []),
       ...(link("receptionist") ? [{ id: "try-ai", label: "Try the AI Receptionist", icon: "spark" as const, onSelect: () => router.push(link("receptionist")!) }] : []),
     ];
-    const pages = routesOf(area).filter((r) => (r.icon || r.screen === "settings") && mayOpen(r, session.base, can)).map((r) => ({ id: r.path, label: r.icon ? r.title : `Settings: ${r.title}`, icon: r.icon ?? ("settings" as const), onSelect: () => router.push(`/${area}/${r.path}`) }));
+    const pages = routesOf(area).filter((r) => (r.icon || r.own || r.screen === "settings") && mayOpen(r, session.base, can)).map((r) => ({ id: r.path, label: r.icon || r.own ? r.title : `Settings: ${r.title}`, icon: r.icon ?? (r.own ? ("user" as const) : ("settings" as const)), onSelect: () => router.push(`/${area}/${r.path}`) }));
     const found: CommandGroup[] = [...(query.trim().length > 2 ? [{ title: "Assistant", items: [{ id: "ask", label: `Ask: “${query.trim()}”`, icon: "spark" as const, onSelect: () => ask(query) }] }] : []), { title: "Actions", items: actions.filter((a) => matches(query, a.label)) }];
     if (query.trim() && session.base !== "patient") {
       found.push(

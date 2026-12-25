@@ -13,6 +13,8 @@ export function crumbsFor(pathname: string): { label: string; href?: string }[] 
   const { area } = split(pathname);
   const parent = currentRoute(pathname, true);
   const here = currentRoute(pathname);
+  // A page that no link in the sidebar leads to, such as My profile, stands on its own.
+  if (!parent && here) return [{ label: here.title }];
   if (!area || !parent) return [];
   const link = { label: parent.title, href: `/${area}/${parent.path}` };
   return here && here !== parent ? [link, { label: here.title }] : [{ label: parent.title }];

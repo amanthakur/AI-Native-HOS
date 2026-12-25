@@ -5,7 +5,7 @@ import { grantable, HOSPITAL_PERMISSIONS, PLATFORM_PERMISSIONS } from "@/lib/per
 import { ROLES, type BaseRole } from "@/lib/permissions/roles";
 import { busyTimes, isMedicine, visible } from "@/lib/permissions/scope";
 import { decideRefund, requestRefund } from "@/lib/services/finance";
-import { decideSupport, grantState, requestSupport } from "@/lib/services/people";
+import { decideSupport, grantState, requestSupport, saveOwnAccount } from "@/lib/services/people";
 import { sell } from "@/lib/services/supply";
 import { AREAS, findRoute, mayOpen, pathFor, routesOf } from "@/lib/routes/registry";
 import { invoiceDue, invoicePaid } from "@/lib/billing";
@@ -57,6 +57,24 @@ describe("routes", () => {
     expect(pathFor("doctor", { screen: "patient-profile", params: { id: "PT-1" } })).toBe("/doctor/patients/profile?id=PT-1");
     expect(pathFor("hospital", { screen: "settings", params: { section: "whatsapp" } })).toBe("/hospital/settings/whatsapp");
     expect(pathFor("pharmacy", { screen: "patients" })).toBeUndefined();
+  });
+});
+
+describe("my profile", () => {
+  it.each(ROLES)("$name has one, even with a role that allows nothing", (role) => {
+    const route = findRoute(role.area, "profile")!;
+    expect(route.own).toBe(true);
+    expect(mayOpen(route, role.id, () => false)).toBe(true);
+  });
+  it("changes only the person's own name in greetings, number and photo", async () => {
+    useDb.setState({ ...createDataset(), ready: true });
+    signIn("receptionist");
+    const before = now().users;
+    const me = useSessionStore.getState().userId;
+    // A form can be tampered with. The extra fields must not get through.
+    await saveOwnAccount({ callMe: "Ri", phone: "+91 90000 12345", roleId: "owner", extraPermissions: ["users.edit"], branchIds: ["BR-2"] } as Parameters<typeof saveOwnAccount>[0]);
+    expect(now().users.find((u) => u.id === me)).toEqual({ ...before.find((u) => u.id === me), callMe: "Ri", phone: "+91 90000 12345" });
+    expect(now().users.filter((u) => u.id !== me)).toEqual(before.filter((u) => u.id !== me));
   });
 });
 

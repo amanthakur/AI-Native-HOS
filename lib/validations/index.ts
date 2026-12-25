@@ -136,6 +136,7 @@ export const stockRequestSchema = z.object({ productId: choose("a product"), qua
 export const tenantSchema = z.object({ name: required("the hospital’s name"), city: required("the city"), kind: z.enum(["Clinic", "Hospital", "Hospital group"]), plan: z.enum(["Clinic", "Hospital", "Enterprise"]), contact: required("the owner’s name"), email, phone });
 export const supportSchema = z.object({ reason: required("a reason"), hours: z.string() });
 export const profileSchema = z.object({ phone, email: optionalEmail, address: z.string(), city: required("the city"), contactName: z.string(), contactRelation: z.string(), contactPhone: optionalPhone });
+export const accountSchema = z.object({ callMe: z.string().trim().max(24, "Use 24 letters or fewer."), phone });
 export const portalBookingSchema = z.object({ departmentId: choose("a department"), doctorId: choose("a doctor"), date, time: z.string().min(1, "Choose a time slot."), reason: required("the reason for the visit") });
 export const userSchema = z.object({ name: required("the name"), email, phone, roleId: choose("a role"), hospitalId: z.string(), branchIds: z.array(z.string()), departmentId: z.string(), doctorId: z.string(), staffId: z.string(), patientId: z.string(), extra: z.array(z.string()) });
 export const roleSchema = z.object({ name: required("a name"), description: required("what the role is for"), base: z.string() });

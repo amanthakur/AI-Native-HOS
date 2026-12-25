@@ -38,7 +38,7 @@ function dayPulse(c: AssistantContext, title: string, unit: string, items: { at:
 
 export function briefing(c: AssistantContext): Briefing {
   const { base, user } = c.session;
-  const first = user.name.startsWith("Dr. ") ? `Dr. ${user.name.split(" ").at(-1)}` : user.name.split(" ")[0];
+  const first = user.callMe || (user.name.startsWith("Dr. ") ? `Dr. ${user.name.split(" ").at(-1)}` : user.name.split(" ")[0]);
   return { greeting: `${hello(c.now.getHours())}, ${first}`, lead: lead(c), decisions: decisions(c), pulse: base === "patient" ? undefined : pulse(c) };
 }
 

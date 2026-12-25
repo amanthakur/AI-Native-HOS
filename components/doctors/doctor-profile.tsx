@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Avatar, Button, EmptyState, Tabs, TabsList, TabsPanel, TabsTrigger, toast, useConfirm } from "neev";
-import { useCan, useGo, useSession } from "@/hooks/use-session";
+import { useCan, useGo } from "@/hooks/use-session";
 import { AppointmentsTable } from "@/components/appointments/appointments-table";
 import { DateField, FormDialog, FormGrid, SchemaForm, TextField } from "@/components/ui/form";
 import { Facts, Kpis, Section } from "@/components/ui/layout";
@@ -23,17 +23,10 @@ export function DoctorProfile() {
   return <DoctorView doctor={useLookup("doctors")(useSearchParams().get("id") ?? undefined)} />;
 }
 
-/** A doctor sees their own profile here, without the parts that belong to administrators. */
-export function MyDoctorProfile() {
-  return <DoctorView mine doctor={useLookup("doctors")(useSession()?.user.doctorId)} />;
-}
-
-function DoctorView({ doctor, mine }: { doctor: Doctor | undefined; mine?: boolean }) {
+function DoctorView({ doctor }: { doctor: Doctor | undefined }) {
   const go = useGo();
   const can = useCan();
-  const department = useLookup("departments")(doctor?.departmentId);
   const branch = useLookup("branches")(doctor?.branchId);
-  const appointments = useBusy();
   const seen = useList("appointments");
   const open = useUi((s) => s.open);
   const [editing, setEditing] = useState(false);
@@ -41,8 +34,6 @@ function DoctorView({ doctor, mine }: { doctor: Doctor | undefined; mine?: boole
   if (!doctor) return <div className="page"><EmptyState icon="user" headingLevel={2} title="This doctor is not on the list" description="They may have been removed, or the link is wrong." action={<Button variant="primary" onClick={() => go("doctors")}>See all doctors</Button>} /></div>;
   const d = doctor;
   const visits = seen.filter((a) => a.doctorId === d.id);
-  const upcoming = visits.filter((a) => a.date >= today() && holdsSlot(a));
-  const slots = slotsFor(d, today(), appointments);
 
   return (
     <div className="page">
@@ -59,19 +50,10 @@ function DoctorView({ doctor, mine }: { doctor: Doctor | undefined; mine?: boole
         <TabsList aria-label="Doctor profile">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="appointments">Appointments</TabsTrigger>
-          {can("doctors.manage_schedule") && !mine && <><TabsTrigger value="schedule">Schedule</TabsTrigger><TabsTrigger value="leave">Leave</TabsTrigger></>}
+          {can("doctors.manage_schedule") && <><TabsTrigger value="schedule">Schedule</TabsTrigger><TabsTrigger value="leave">Leave</TabsTrigger></>}
         </TabsList>
         <TabsPanel value="overview" className="grid gap-8 pt-6">
-          <Kpis items={[
-            { label: "Visits today", value: slots.filter((s) => s.state === "booked").length },
-            { label: "Free slots today", value: slots.filter((s) => s.state === "free").length },
-            { label: "Upcoming visits", value: upcoming.length },
-            { label: "Consultation fee", value: inr(d.fee) },
-          ]} />
-          <Section title="Details">
-            <Facts items={[["Department", department?.name], ["Qualification", d.qualification], ["Experience", plural(d.experience, "year")], ["Languages", d.languages.join(", ")], ["Contact number", d.phone], ["Email", d.email], ["Working days", workdays(d)], ["Consultation hours", `${fmtTime(d.start)} to ${fmtTime(d.end)}`], ["Appointment length", `${d.slotMinutes} minutes`]]} />
-          </Section>
-          <NextDays doctor={d} />
+          <Practice doctor={d} />
         </TabsPanel>
         <TabsPanel value="appointments" className="pt-6"><AppointmentsTable rows={visits} newestFirst emptyTitle="No visits yet" /></TabsPanel>
         <TabsPanel value="schedule" className="pt-6">
@@ -81,6 +63,28 @@ function DoctorView({ doctor, mine }: { doctor: Doctor | undefined; mine?: boole
       </Tabs>
       {editing && <DoctorForm doctor={d} onClose={() => setEditing(false)} />}
     </div>
+  );
+}
+
+/** The figures, details and coming week of one doctor. Their own profile shows the same. */
+export function Practice({ doctor: d }: { doctor: Doctor }) {
+  const department = useLookup("departments")(d.departmentId);
+  const appointments = useBusy();
+  const upcoming = useList("appointments").filter((a) => a.doctorId === d.id && a.date >= today() && holdsSlot(a));
+  const slots = slotsFor(d, today(), appointments);
+  return (
+    <>
+      <Kpis items={[
+        { label: "Visits today", value: slots.filter((s) => s.state === "booked").length },
+        { label: "Free slots today", value: slots.filter((s) => s.state === "free").length },
+        { label: "Upcoming visits", value: upcoming.length },
+        { label: "Consultation fee", value: inr(d.fee) },
+      ]} />
+      <Section title="Details">
+        <Facts items={[["Department", department?.name], ["Qualification", d.qualification], ["Experience", plural(d.experience, "year")], ["Languages", d.languages.join(", ")], ["Contact number", d.phone], ["Email", d.email], ["Working days", workdays(d)], ["Consultation hours", `${fmtTime(d.start)} to ${fmtTime(d.end)}`], ["Appointment length", `${d.slotMinutes} minutes`]]} />
+      </Section>
+      <NextDays doctor={d} />
+    </>
   );
 }
 

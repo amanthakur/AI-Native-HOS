@@ -20,7 +20,7 @@ const store = () => import("@/components/inventory/store-pages");
 const finance = () => import("@/components/finance/finance-pages");
 const nurse = () => import("@/components/nurse/nurse-pages");
 const portal = () => import("@/components/portal/portal-pages");
-const profile = () => import("@/components/doctors/doctor-profile");
+const profile = () => import("@/components/profile/profile-page");
 
 export const SCREENS: Record<ScreenId, ComponentType<{ path: string }>> = {
   ask: load(() => import("@/components/assistant/ask-page"), "AskPage"),
@@ -48,7 +48,7 @@ export const SCREENS: Record<ScreenId, ComponentType<{ path: string }>> = {
   patients: load(() => import("@/components/patients/patients-page"), "PatientsPage"),
   "patient-profile": load(() => import("@/components/patients/patient-profile"), "PatientProfile"),
   doctors: load(() => import("@/components/doctors/doctors-page"), "DoctorsPage"),
-  "doctor-profile": load(profile, "DoctorProfile"),
+  "doctor-profile": load(() => import("@/components/doctors/doctor-profile"), "DoctorProfile"),
   departments: load(() => import("@/components/doctors/departments-page"), "DepartmentsPage"),
   staff: load(() => import("@/components/staff/staff-page"), "StaffPage"),
   billing: load(() => import("@/components/billing/billing-page"), "BillingPage"),
@@ -60,7 +60,7 @@ export const SCREENS: Record<ScreenId, ComponentType<{ path: string }>> = {
 
   "doctor-dashboard": load(doctor, "DoctorDashboard"),
   "my-availability": load(doctor, "AvailabilityPage"),
-  "my-doctor-profile": load(profile, "MyDoctorProfile"),
+  "my-doctor-profile": load(profile, "ProfilePage"),
   "clinical-tasks": load(clinical, "ClinicalTasksPage"),
   "follow-ups": load(clinical, "FollowUpsPage"),
 
@@ -95,5 +95,6 @@ export const SCREENS: Record<ScreenId, ComponentType<{ path: string }>> = {
   "portal-documents": load(portal, "PortalDocuments"),
   "portal-bills": load(portal, "PortalBills"),
   "portal-messages": load(portal, "PortalMessages"),
-  "portal-profile": load(portal, "PortalProfile"),
+  "portal-profile": load(profile, "ProfilePage"),
+  "my-profile": load(profile, "ProfilePage"),
 };

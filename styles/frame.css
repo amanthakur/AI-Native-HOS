@@ -5,16 +5,18 @@
 }
 .nv-shell .nv-sidebar {
   border: 0;
-  background: var(--nv-side-bg);
+  background: none;
 }
 .nv-sidebar .nv-sidebar__item {
-  border-radius: 10px;
+  gap: 0.625rem;
+  padding-inline: 0.625rem;
+  border-radius: 12px;
 }
 .nv-sidebar .nv-sidebar__item[aria-current="page"] {
   background: var(--nv-selected);
-  box-shadow: inset 3px 0 0 var(--mint);
-  color: #ffffff;
-  font-weight: 550;
+  --nv-link-ink: var(--nv-accent);
+  color: var(--nv-accent);
+  font-weight: 600;
 }
 .nv-sidebar .nv-sidebar__item[aria-current="page"] > .nv-icon {
   color: var(--nv-accent);
@@ -29,13 +31,12 @@
   gap: 0.75rem;
   padding: 0.75rem;
   border-radius: 14px;
-  background: var(--nv-surface);
-  box-shadow: var(--card-shadow);
+  background: var(--nv-surface-sunken);
   color: var(--nv-ink);
   text-decoration: none;
 }
 a.agents-work:hover {
-  background: var(--nv-surface-hover);
+  background: var(--nv-surface-pressed);
 }
 .agents-work > span:last-child {
   display: grid;
@@ -349,4 +350,17 @@ a.agents-work:hover {
     margin: 0;
     border-radius: 0;
   }
+}
+/* Folded to icons: one face stands for the team. */
+.nv-shell[data-collapsed] .agents-work {
+  align-items: center;
+  padding: 0.5rem 0;
+}
+.nv-shell[data-collapsed] .agents-work :is(.nv-agent-avatar + .nv-agent-avatar, .nv-agent-avatar-group__more) {
+  display: none;
+}
+/* A long list fades out at its end, so it is clear that there is more. */
+.nv-sidebar .nv-sidebar__nav {
+  padding-bottom: 1.5rem;
+  mask-image: linear-gradient(to top, transparent, #000 1.5rem);
 }

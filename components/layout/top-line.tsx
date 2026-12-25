@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Avatar, Breadcrumbs, Button, Dialog, DialogContent, Icon, KeybindingHint, Lozenge, MenuItem, MenuSection, NotificationList, Popup, Select, SidebarTrigger, ThemeToggle, Tooltip, toast, type NotificationItem } from "neev";
@@ -145,23 +146,28 @@ function Account({ session, onSwitch }: { session: Session; onSwitch?: () => voi
     <Popup
       label="Your account"
       placement={{ side: "bottom", align: "end" }}
-      trigger={(p) => <button {...p} type="button" className="avatar-button" aria-label={`Account, ${user.name}, ${session.roleName}`}><Avatar name={user.name.replace("Dr. ", "")} size="sm" decorative /></button>}
+      trigger={(p) => (
+        <button {...p} type="button" className="avatar-button" aria-label={`Account, ${user.name}, ${session.roleName}`}>
+          <Avatar name={user.name.replace("Dr. ", "")} src={user.photo} size="sm" decorative />
+          <span className="avatar-button__name">{user.name}</span>
+          <Icon name="chevron-down" />
+        </button>
+      )}
     >
       {(close) => {
         const then = (run: () => void) => () => { close(); run(); };
         return (
           <div className="grid w-max min-w-64 max-w-full gap-3 py-1">
-            <div className="grid px-2 pt-1">
-              <strong className="font-medium">{user.name}</strong>
-              <span className="text-sm text-ink-3">{session.roleName}</span>
-            </div>
+            <Link className="account__me" href={`/${session.area}/profile`} onClick={close}>
+              <Avatar name={user.name.replace("Dr. ", "")} src={user.photo} size="lg" decorative />
+              <span><strong>{user.name}</strong><small>{session.roleName}</small><em>View profile</em></span>
+              <Icon name="chevron-right" />
+            </Link>
             {base !== "super_admin" && base !== "patient" && <div className="px-2 min-[761px]:hidden"><BranchSelect session={session} /></div>}
             <div className="account__theme px-2 max-[359px]:px-0"><ThemeToggle showLabels /></div>
             <MenuSection>
               {onSwitch && <MenuItem icon="refresh" onClick={then(onSwitch)}>Switch hospital</MenuItem>}
               {session.can("settings.view") && <MenuItem icon="settings" onClick={then(() => go("settings"))}>Hospital settings</MenuItem>}
-              {base === "doctor" && <MenuItem icon="user" onClick={then(() => go("my-doctor-profile"))}>My profile</MenuItem>}
-              {base === "patient" && <MenuItem icon="user" onClick={then(() => go("portal-profile"))}>My profile</MenuItem>}
               <MenuItem icon="logout" onClick={then(() => { signOut(); router.push("/login"); })}>Sign out</MenuItem>
             </MenuSection>
           </div>

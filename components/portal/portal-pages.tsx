@@ -271,14 +271,15 @@ export function PortalMessages() {
   );
 }
 
-export function PortalProfile() {
+/** What the hospital holds about this patient, inside their profile. */
+export function PortalRecord() {
   const me = useMe();
   const branch = useLookup("branches")(me?.branchId);
   if (!me) return <NoRecord />;
   const p: Patient = me;
   return (
-    <Page title="My Profile" description="To change your name, age or blood group, ask the front desk." narrow>
-      <Section title="On your record"><Facts items={[["Name", p.name], ["Patient ID", p.id], ["Age and gender", `${p.age}, ${p.gender}`], ["Blood group", p.bloodGroup], ["Home branch", branch?.name], ["Registered on", fmtDate(p.registeredOn)]]} /></Section>
+    <>
+      <Section title="On your record" description="To change your name, age or blood group, ask the front desk."><Facts items={[["Name", p.name], ["Patient ID", p.id], ["Age and gender", `${p.age}, ${p.gender}`], ["Blood group", p.bloodGroup], ["Home branch", branch?.name], ["Registered on", fmtDate(p.registeredOn)]]} /></Section>
       <Section title="Contact details">
         <div className="panel">
           <SchemaForm stays schema={profileSchema} submitLabel="Save changes" defaults={{ phone: p.phone, email: p.email ?? "", address: p.address, city: p.city, contactName: p.emergencyContact.name, contactRelation: p.emergencyContact.relation, contactPhone: p.emergencyContact.phone }}
@@ -290,6 +291,6 @@ export function PortalProfile() {
           </SchemaForm>
         </div>
       </Section>
-    </Page>
+    </>
   );
 }

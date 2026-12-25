@@ -16,7 +16,7 @@ export function AgentsAtWork() {
   const stuck = on.filter((a) => a.issue).length;
   return (
     <GoTo plain className="agents-work" screen={link("command-centre") ? "command-centre" : "receptionist"}>
-      <AgentAvatarGroup size="sm" max={7} agents={(on.length ? on : agents).map(faceOf)} />
+      <AgentAvatarGroup size="sm" max={6} agents={(on.length ? on : agents).map(faceOf)} />
       <span><strong>{on.length ? `${plural(on.length, "agent")} working` : "Agents are paused"}</strong><small>{num(agents.reduce((n, a) => n + a.completed, 0))} tasks today{stuck > 0 && `, ${stuck} stuck`}</small></span>
     </GoTo>
   );
