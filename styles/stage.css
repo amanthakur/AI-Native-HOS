@@ -1,0 +1,950 @@
+/* The stage: the first page of every role. A dark theatre with one light, which stands over the current hour. */
+.start {
+  display: grid;
+  gap: 1.75rem;
+  padding: 0 0.75rem 3rem;
+}
+.stage {
+  --lamp: #5cc6dc;
+  --glow: #0f6b7d;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  overflow: clip;
+  padding: clamp(1.75rem, 5vh, 3.25rem) 0 clamp(1.5rem, 3.5vh, 2.25rem);
+  border-radius: 28px;
+  background: #00252d;
+  color: var(--on-deep);
+}
+.stage[data-light="morning"] { --lamp: #f2a65a; --glow: #17697a; }
+.stage[data-light="evening"] { --lamp: #ee8a72; --glow: #22597f; }
+.stage[data-light="night"] { --lamp: #7e9bf0; --glow: #1b3f74; }
+.stage::before,
+.stage::after {
+  position: absolute;
+  z-index: -1;
+  content: "";
+  inset: 0;
+}
+.stage::before {
+  background:
+    radial-gradient(42rem 26rem at var(--sun) 46%, color-mix(in srgb, var(--glow) 88%, transparent), transparent 72%),
+    radial-gradient(60rem 30rem at 8% 110%, #003d49, transparent 70%),
+    linear-gradient(180deg, #001c23, #00323c);
+}
+.stage::after {
+  background: radial-gradient(17rem 11rem at var(--sun) 50%, color-mix(in srgb, var(--lamp) 40%, transparent), transparent 70%);
+}
+.stage__in {
+  width: min(100% - 2.5rem, 47rem);
+  margin: 0 auto;
+}
+.stage__words h1 {
+  margin: 0;
+  color: var(--on-deep-2);
+  font: 500 1.0625rem/1.5rem var(--nv-font-sans);
+}
+.stage__words p {
+  margin: 0.375rem 0 0;
+  font: 500 clamp(1.625rem, 1rem + 2vw, 2.625rem) / 1.22 var(--nv-font-sans);
+  letter-spacing: -0.035em;
+  text-wrap: pretty;
+}
+/* A number in a sentence that opens its page: lit, with a small arrow. The ground appears under the pointer. */
+.stage__link,
+.brief__link {
+  border-radius: 0.25em;
+  color: var(--beat);
+  transition: background var(--nv-dur-fast), box-shadow var(--nv-dur-fast), color var(--nv-dur-fast);
+}
+:is(a.stage__link, a.brief__link)::after {
+  content: "\2197" / "";
+  font-size: 0.46em;
+  margin-left: 0.14em;
+  vertical-align: 0.72em;
+  letter-spacing: 0;
+}
+:is(a.stage__link, a.brief__link):hover {
+  background: var(--beat);
+  box-shadow: 0 0 0 0.12em var(--beat);
+  color: #00252d;
+}
+.stage :focus-visible {
+  outline-color: var(--beat);
+}
+/* The day line. */
+.day {
+  display: grid;
+  margin: clamp(0.5rem, 2vh, 1.25rem) 0 clamp(1rem, 3vh, 1.75rem);
+  gap: 0.25rem;
+}
+.day__plot {
+  position: relative;
+}
+.day__plot svg {
+  display: block;
+  width: 100%;
+  height: clamp(6.5rem, 17vh, 9rem);
+  overflow: visible;
+}
+.day__plot path {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+.day__plot path[data-part="next"] {
+  stroke: color-mix(in srgb, var(--on-deep-2) 42%, transparent);
+}
+.day__plot path[data-part="past"] {
+  clip-path: polygon(0 -50px, var(--gone) -50px, var(--gone) 200px, 0 200px);
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--beat) 70%, transparent));
+  stroke: var(--beat);
+}
+.day__now {
+  position: absolute;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin: -0.4375rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--lamp) 45%, transparent), 0 0 28px 8px var(--lamp);
+  pointer-events: none;
+}
+.day__beats {
+  position: absolute;
+  display: grid;
+  inset: -1rem 0 -1.75rem;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+}
+.day__beats button {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: #d6f3f9; /* 4.5:1 even where the light is brightest */
+  font: inherit;
+  cursor: pointer;
+}
+.day__beats button[aria-pressed="true"] {
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--on-deep) 11%, transparent));
+  color: #fff;
+}
+.day__beats b {
+  position: absolute;
+  left: 50%;
+  display: grid;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  box-sizing: border-box;
+  place-items: center;
+  margin-top: -0.375rem;
+  padding: 0 0.375rem;
+  border-radius: 999px;
+  background: #0c4a57;
+  box-shadow: 0 0 0 3px #00252d;
+  color: var(--on-deep);
+  font-size: var(--nv-text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  transform: translate(-50%, -50%);
+  transition: background var(--nv-dur-fast), color var(--nv-dur-fast);
+}
+.day__beats button[aria-pressed="true"] b {
+  background: var(--beat);
+  color: #00252d;
+}
+.day__beats small {
+  position: absolute;
+  bottom: 0.25rem;
+  left: 50%;
+  font-size: var(--nv-text-xs);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.day__beats small[data-some] {
+  display: none;
+}
+.day__peek {
+  display: flex;
+  width: min(100% - 2.5rem, 47rem);
+  height: 3.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1.75rem auto 0;
+  overflow-x: auto;
+  padding-right: 2rem;
+  box-sizing: border-box;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 3rem), transparent);
+  scrollbar-width: none;
+}
+.day__peek p {
+  display: grid;
+  flex: none;
+  min-width: 5.5rem;
+  margin: 0;
+}
+.day__peek p strong {
+  font-weight: 600;
+}
+.day__peek p span {
+  color: #d6f3f9;
+  font-size: var(--nv-text-sm);
+}
+.day__who {
+  display: flex;
+  min-height: 3rem;
+  flex: none;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.25rem 0.875rem 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--on-deep) 11%, transparent);
+  color: var(--on-deep);
+  font: 500 var(--nv-text-sm) / 1.125rem var(--nv-font-sans);
+  text-align: start;
+  cursor: pointer;
+  transition: background var(--nv-dur-fast), transform var(--nv-dur-press);
+}
+.day__who:hover {
+  background: color-mix(in srgb, var(--on-deep) 20%, transparent);
+}
+.day__who:active {
+  transform: scale(0.97);
+}
+.day__who small {
+  display: block;
+  color: #d6f3f9;
+  font-size: var(--nv-text-xs);
+  font-weight: 400;
+}
+/* The message box on the stage. */
+.stage__ask {
+  display: grid;
+  gap: 0.875rem;
+}
+.stage .nv-ask__box {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--on-deep) 14%, transparent), 0 24px 60px -20px rgb(0 12 16 / 0.75);
+}
+.stage .nv-ask__box:focus-within {
+  box-shadow: 0 0 0 2px var(--beat), 0 24px 70px -18px color-mix(in srgb, var(--beat) 38%, transparent);
+}
+.stage .nv-composer__disclaimer {
+  color: var(--on-deep-2);
+}
+.stage .chips {
+  justify-content: center;
+}
+.stage .chip {
+  min-height: 2.25rem;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--on-deep) 11%, transparent);
+}
+/* What it understood, floating over the box so the box never moves. */
+.composer {
+  position: relative;
+}
+.sense {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: calc(100% + 0.5rem);
+  left: 0;
+  display: flex;
+  min-height: 3.25rem;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+  border-radius: 18px;
+  background: var(--nv-surface);
+  box-shadow: 0 0 0 1px var(--nv-line), 0 18px 44px -18px rgb(0 25 31 / 0.45);
+  color: var(--nv-ink);
+  text-align: start;
+}
+.sense__icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--nv-accent-soft);
+  color: var(--nv-accent);
+}
+.sense[data-kind="do"] .sense__icon {
+  background: var(--deep);
+  color: var(--beat);
+}
+.sense[data-kind="no"] .sense__icon {
+  background: var(--nv-warning-soft);
+  color: var(--nv-warning);
+}
+.sense p {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+}
+.sense strong {
+  font-weight: 600;
+}
+.sense p span {
+  padding: 0.0625rem 0.5rem;
+  border-radius: 8px;
+  background: var(--nv-surface-sunken);
+  color: var(--nv-ink-2);
+  font-size: var(--nv-text-sm);
+}
+.sense button {
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--nv-accent-soft);
+  color: var(--nv-accent);
+  font: 550 var(--nv-text-sm) / 1.25rem var(--nv-font-sans);
+  cursor: pointer;
+}
+.sense kbd {
+  padding: 0.125rem 0.5rem;
+  border-radius: 8px;
+  background: var(--nv-surface-sunken);
+  color: var(--nv-ink-2);
+  font: 500 var(--nv-text-xs) / 1.25rem var(--nv-font-sans);
+}
+/* Work that is ready to look at. */
+.ready {
+  width: min(100% - 1.5rem, 72rem);
+  margin: 0 auto;
+}
+.ready h2 {
+  margin: 0 0 0.75rem;
+  font: var(--nv-font-heading-sm);
+  letter-spacing: -0.02em;
+}
+.ready ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+  list-style: none;
+}
+.ready button {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  align-content: start;
+  gap: 0.125rem;
+  grid-template-rows: auto auto 1fr auto;
+  padding: 1.125rem;
+  border: 0;
+  border-radius: 20px;
+  background: var(--nv-surface);
+  box-shadow: var(--card-shadow);
+  color: var(--nv-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: transform var(--nv-dur-fast) var(--nv-ease), box-shadow var(--nv-dur-fast);
+}
+.ready button:hover {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--nv-accent) 45%, transparent), 0 18px 40px -22px rgb(0 41 50 / 0.4);
+  transform: translateY(-2px);
+}
+.ready__icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  margin-bottom: 0.625rem;
+  border-radius: 12px;
+  background: var(--nv-surface-sunken);
+  color: var(--nv-ink-2);
+}
+[data-tone="bad"] > .ready__icon { background: var(--nv-danger-soft); color: var(--nv-danger); }
+[data-tone="warn"] > .ready__icon { background: var(--nv-warning-soft); color: var(--nv-warning); }
+.ready strong {
+  font-weight: 600;
+  text-wrap: balance;
+}
+.ready small {
+  color: var(--nv-ink-2);
+  font-size: var(--nv-text-sm);
+}
+.ready em {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+  color: var(--nv-accent);
+  font-size: var(--nv-text-sm);
+  font-style: normal;
+  font-weight: 550;
+}
+/* The chat. Its head is the stage, folded away. */
+.ask .ask__head {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 3.5rem;
+  overflow: clip;
+  padding: 0 0.625rem 0 0.875rem;
+  border-radius: 20px;
+  background: radial-gradient(28rem 7rem at 78% 0%, #0f5f70, transparent), linear-gradient(90deg, #00252d, #00323c);
+  color: var(--on-deep);
+}
+.ask__head .mark rect {
+  fill: color-mix(in srgb, var(--beat) 22%, #00252d);
+}
+.ask__head .nv-button {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--on-deep) 15%, transparent);
+  box-shadow: none;
+  color: var(--on-deep);
+}
+.ask__head .nv-button:hover {
+  background: color-mix(in srgb, var(--on-deep) 26%, transparent);
+}
+.ask__head :focus-visible {
+  outline-color: var(--beat);
+}
+.ask__view {
+  border-radius: 20px;
+}
+/* A turn: who asked, then the answer at reading size. */
+.turn__ask {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.turn__ask p {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  color: var(--nv-ink-2);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.turn__name {
+  display: inline-block;
+  margin-left: 0.375rem;
+  padding: 0 0.5rem;
+  border-radius: 8px;
+  background: var(--nv-accent-soft);
+  color: var(--nv-accent);
+}
+.turn__lead {
+  font: 500 1.375rem/1.36 var(--nv-font-sans);
+  letter-spacing: -0.022em;
+  text-wrap: pretty;
+}
+.turn__lead :is(p, .nv-markdown) {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.turn__lead strong {
+  color: var(--nv-accent);
+  font-weight: 600;
+}
+.dock .turn__lead {
+  font-size: 1.125rem;
+}
+.turn--folded {
+  display: flex;
+  width: 100%;
+  min-height: 3.25rem;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.875rem;
+  border: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--nv-surface) 62%, transparent);
+  color: var(--nv-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.turn--folded:hover {
+  background: var(--nv-surface);
+}
+.turn--folded + .turn--folded {
+  margin-top: 0.375rem;
+}
+.turn--folded > span {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+.turn--folded :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.turn--folded strong {
+  font-weight: 550;
+}
+.turn--folded small {
+  color: var(--nv-ink-2);
+  font-size: var(--nv-text-sm);
+}
+.turn--folded em {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--nv-warning);
+  font-size: var(--nv-text-sm);
+  font-style: normal;
+  font-weight: 500;
+}
+.turn--folded em[data-tone="good"] {
+  color: var(--nv-success);
+}
+.turn--folded > .nv-icon {
+  flex: none;
+  color: var(--nv-ink-3);
+}
+.dock .turn--folded {
+  background: var(--nv-surface-sunken);
+}
+/* Reading: the line runs while the steps tick off. */
+.reading {
+  display: grid;
+  gap: 0.5rem;
+}
+.reading > svg {
+  width: 100%;
+  max-width: 24rem;
+  height: 3rem;
+}
+.reading > svg path {
+  fill: none;
+  stroke: var(--nv-accent);
+  stroke-dasharray: 90 360;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+.reading ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: 0.25rem;
+  color: var(--nv-ink-2);
+  list-style: none;
+}
+.reading li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.reading li .nv-icon {
+  color: var(--nv-success);
+}
+.reading li i {
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: 0 0.25rem;
+  border-radius: 50%;
+  background: var(--nv-accent);
+}
+/* Answers as pictures. */
+.answer-card {
+  border-radius: 18px;
+}
+.gauge {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: min(100%, 16rem);
+  height: 0.375rem;
+  margin-top: 0.375rem;
+  border-radius: 999px;
+  background: var(--nv-surface-pressed);
+}
+.gauge::after {
+  position: absolute;
+  border-radius: inherit;
+  background: var(--nv-success);
+  content: "";
+  inset: 0 auto 0 0;
+  width: max(0.375rem, calc(var(--level) * 100%));
+}
+.gauge[data-tone="warn"]::after { background: var(--nv-warning); }
+.gauge[data-tone="bad"]::after { background: var(--nv-danger); }
+.figures {
+  display: grid;
+  margin: 0;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+}
+.figures > div {
+  padding: 0.875rem 1rem;
+  border-radius: 18px;
+  background: var(--nv-surface);
+  box-shadow: var(--card-shadow);
+}
+.dock .figures > div {
+  background: var(--nv-surface-sunken);
+  box-shadow: none;
+}
+.figures dt,
+.figures dd {
+  margin: 0;
+  color: var(--nv-ink-2);
+  font-size: var(--nv-text-sm);
+}
+.figures dd.num {
+  color: var(--nv-ink);
+  font-size: 1.5rem;
+  font-weight: 550;
+  letter-spacing: -0.03em;
+  line-height: 2rem;
+}
+.when {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.when > .nv-icon {
+  color: var(--nv-ink-3);
+}
+.leaf {
+  display: grid;
+  overflow: hidden;
+  width: 5.75rem;
+  justify-items: center;
+  padding-bottom: 0.5rem;
+  border-radius: 16px;
+  background: var(--nv-accent-soft);
+}
+.leaf small {
+  color: var(--nv-ink-2);
+  font-size: var(--nv-text-xs);
+}
+.leaf small:first-child {
+  width: 100%;
+  margin-bottom: 0.25rem;
+  background: var(--deep);
+  color: var(--on-deep);
+  font-weight: 550;
+  line-height: 1.5rem;
+  text-align: center;
+}
+.leaf strong {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 2rem;
+}
+.leaf em {
+  color: var(--nv-accent);
+  font-size: var(--nv-text-sm);
+  font-style: normal;
+  font-weight: 600;
+}
+.leaf[data-old] {
+  background: var(--nv-surface-sunken);
+}
+.leaf[data-old] small:first-child {
+  background: var(--nv-surface-pressed);
+  color: var(--nv-ink-2);
+}
+.leaf[data-old] :is(strong, em) {
+  color: var(--nv-ink-2);
+  font-weight: 500;
+}
+/* A patient, with everything that happened on one line. */
+.life {
+  display: grid;
+  align-items: center;
+  padding: 1rem;
+  border-radius: 18px;
+  background: radial-gradient(18rem 9rem at 100% 0%, #0f5f70, transparent), #00252d;
+  color: var(--on-deep);
+  gap: 0.75rem 0.875rem;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.life > div {
+  display: grid;
+}
+.life strong {
+  font-weight: 600;
+}
+.life > div strong {
+  font-size: 1.1875rem;
+  letter-spacing: -0.02em;
+}
+.life > div span {
+  color: var(--on-deep-2);
+}
+.life p {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--on-deep) 11%, transparent);
+  grid-column: 1 / -1;
+}
+.life p[data-on] {
+  background: #ffd9d3;
+  color: #5c1208;
+}
+.life p .nv-icon {
+  flex: none;
+}
+.story {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.story li {
+  position: relative;
+  display: flex;
+  gap: 0.75rem;
+  padding-bottom: 0.875rem;
+}
+.story li::before {
+  position: absolute;
+  top: 1.5rem;
+  bottom: 0;
+  left: 0.8125rem;
+  width: 2px;
+  background: var(--nv-line-strong);
+  content: "";
+}
+.story li:last-child::before {
+  display: none;
+}
+.story li > .nv-icon {
+  z-index: 1;
+  box-sizing: border-box;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  padding: 0.375rem;
+  border-radius: 50%;
+  background: var(--nv-surface-sunken);
+  color: var(--nv-ink-2);
+}
+.story li[data-when="next"] > .nv-icon {
+  background: var(--nv-accent-soft);
+  color: var(--nv-accent);
+}
+/* The place where today is. */
+.story li[data-turn] {
+  padding-top: 1.75rem;
+}
+.story li[data-turn]::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  color: var(--nv-accent);
+  content: "Now";
+  font-size: var(--nv-text-xs);
+  font-weight: 600;
+  padding-left: 2.5rem;
+}
+.story li[data-turn]::before {
+  top: 0;
+  background: linear-gradient(var(--nv-accent) 1.5rem, var(--nv-line-strong) 1.5rem);
+}
+.story :is(button, div) {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  padding: 0.125rem 0 0;
+  border: 0;
+  background: none;
+  color: var(--nv-ink);
+  font: inherit;
+  text-align: start;
+}
+.story button {
+  cursor: pointer;
+}
+.story button:hover span {
+  color: var(--nv-accent);
+}
+.story time {
+  color: var(--nv-ink-2);
+  font-size: var(--nv-text-sm);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .day__plot path[data-part="past"] {
+    animation: draw 1.5s var(--nv-ease) both;
+  }
+  .day__now {
+    animation: appear 300ms 1.3s both;
+  }
+  .day__beats b {
+    animation: appear 260ms 500ms both;
+  }
+  .day__who,
+  .day__peek p {
+    animation: arrive 200ms var(--nv-ease) both;
+  }
+  .sense {
+    animation: arrive 180ms var(--nv-ease) both;
+  }
+  .reading path {
+    animation: run 1.5s linear infinite;
+  }
+  .reading li i {
+    animation: blink 900ms ease-in-out infinite alternate;
+  }
+  .turn__answer > .turn__lead {
+    animation-duration: 420ms;
+  }
+  .ready li {
+    animation: arrive 420ms var(--nv-ease) both;
+  }
+  .ready li:nth-child(2) { animation-delay: 50ms; }
+  .ready li:nth-child(3) { animation-delay: 100ms; }
+  .ready li:nth-child(4) { animation-delay: 150ms; }
+}
+@keyframes draw {
+  from { clip-path: polygon(0 -50px, 0 -50px, 0 200px, 0 200px); }
+}
+@keyframes appear {
+  from { opacity: 0; }
+}
+@keyframes run {
+  from { stroke-dashoffset: 450; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes blink {
+  to { opacity: 0.3; }
+}
+@media (max-width: 767px) {
+  .start {
+    padding: 0 0.5rem 7rem;
+  }
+  .stage {
+    border-radius: 24px;
+  }
+  .stage__in,
+  .day__peek {
+    width: calc(100% - 2rem);
+  }
+  .day__beats small[data-odd] {
+    display: none;
+  }
+  .day__beats b {
+    min-width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+  }
+  .stage .chips {
+    flex-wrap: nowrap;
+    justify-content: start;
+    overflow-x: auto;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    scrollbar-width: none;
+  }
+  .stage .chip {
+    flex: none;
+    min-height: 2.75rem;
+  }
+  .sense kbd {
+    display: none;
+  }
+  .sense button {
+    min-height: 2.75rem;
+  }
+  .turn__lead {
+    font-size: 1.25rem;
+  }
+}
+.stage .nv-ask[data-wide] .nv-ask__box {
+  min-height: 6.25rem;
+  row-gap: 0.25rem;
+}
+/* The newest turn starts at the top, whatever is folded above it. */
+.ask .turn:last-child:not(:first-child) {
+  min-height: calc(100% - 0.5rem);
+  align-content: start;
+}
+/* A plan: the leaf beside its facts. */
+.plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+.plan dl {
+  display: grid;
+  min-width: 11rem;
+  flex: 1;
+  margin: 0;
+  gap: 0.5rem;
+}
+.plan dl > div {
+  display: grid;
+}
+.plan dt {
+  color: var(--nv-ink-2);
+  font-size: var(--nv-text-sm);
+}
+.plan dd {
+  margin: 0;
+  font-weight: 500;
+}
+/* A brief about a patient: one tile for each thing to know. */
+.tiles {
+  display: grid;
+  margin: 0;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.tiles > div {
+  padding: 0.75rem 1rem 0.875rem;
+  border-radius: 18px;
+  background: var(--nv-surface);
+  box-shadow: var(--card-shadow);
+}
+.tiles > div[data-wide] {
+  grid-column: 1 / -1;
+}
+.tiles > div[data-tone="bad"] {
+  background: var(--nv-danger-soft);
+  box-shadow: none;
+}
+.dock .tiles > div:not([data-tone="bad"]) {
+  background: var(--nv-surface-sunken);
+  box-shadow: none;
+}
+.tiles dt {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--nv-ink-2);
+  font-size: var(--nv-text-sm);
+}
+.tiles [data-tone="bad"] dt {
+  color: var(--nv-danger);
+}
+.tiles dd {
+  margin: 0.125rem 0 0;
+  font-weight: 500;
+}
+.stage__words + .stage__ask {
+  margin-top: 1.75rem;
+}

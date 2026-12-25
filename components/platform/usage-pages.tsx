@@ -65,7 +65,7 @@ export function PlatformAnalyticsPage() {
         { label: "Recurring revenue", value: inr(now.mrr), note: `${pct(now.mrr - before.mrr, before.mrr)} up on last month`, tone: "good" },
         { label: "Hospitals", value: num(now.hospitals), note: `${now.hospitals - before.hospitals} more than last month` },
         { label: "Trials that became paying", value: pct(active.length, active.length + tenants.filter((t) => t.status === "Trial").length) },
-        { label: "Suspended", value: num(tenants.filter((t) => t.status === "Suspended").length), note: <GoTo className="text-accent hover:underline" screen="subscriptions">Open subscriptions</GoTo> },
+        { label: "Suspended", value: num(tenants.filter((t) => t.status === "Suspended").length), note: <GoTo className="font-medium text-accent no-underline hover:text-ink" screen="subscriptions">Open subscriptions</GoTo> },
       ]} />
       <div className="grid gap-x-10 gap-y-12 xl:grid-cols-2">
         <Section title="Recurring revenue" description="Last 12 months"><LineChart data={months} x="month" title="Recurring revenue" series={[{ key: "mrr", label: "Recurring revenue" }]} hideCaption area height={240} format={inr} formatAxis={inrShort} /></Section>

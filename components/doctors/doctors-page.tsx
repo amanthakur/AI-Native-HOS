@@ -88,7 +88,7 @@ export function DoctorCard({ doctor: d, menu }: { doctor: Doctor; menu?: React.R
       <div className="flex items-start gap-3">
         <Avatar name={d.name.replace("Dr. ", "")} size="lg" decorative />
         <div className="min-w-0 flex-1">
-          <h2 className="m-0 truncate text-base font-medium"><GoTo plain className="text-ink no-underline hover:underline" screen="doctor-profile" params={{ id: d.id }}>{d.name}</GoTo></h2>
+          <h2 className="m-0 truncate text-base font-medium"><GoTo plain className="text-ink no-underline hover:text-accent" screen="doctor-profile" params={{ id: d.id }}>{d.name}</GoTo></h2>
           <p className="quiet m-0 truncate">{d.specialization}</p>
           <p className="quiet m-0 truncate">{department?.name}, {branch?.city}</p>
         </div>

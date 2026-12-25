@@ -43,7 +43,7 @@ export function ReceptionistPage() {
           <Kpis items={[
             { label: "Bookings today", value: num(now?.aiBooked ?? 0), note: `${pct(now?.aiBooked ?? 0, now?.booked ?? 0)} of today’s bookings` },
             { label: "Chats it is handling", value: num(now?.aiEnquiries ?? 0) },
-            { label: "Waiting for a person", value: num(handoffs), note: <GoTo className="text-accent hover:underline" screen="conversations">Open inbox</GoTo> },
+            { label: "Waiting for a person", value: num(handoffs), note: <GoTo className="font-medium text-accent no-underline hover:text-ink" screen="conversations">Open inbox</GoTo> },
             { label: "Tasks done today", value: num(agent.completed) },
           ]} />
           <Section title="From message to booking" description="Last 30 days, sample totals">
@@ -127,7 +127,7 @@ function TestPhone() {
           </div>
         )}
         {chat?.appointmentId && <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2 text-sm"><span className="flex items-center gap-2"><Icon name="check-circle" className="text-success" />{chat.appointmentId} is in the calendar</span><Button size="xs" onClick={() => open({ kind: "view-appointment", id: chat.appointmentId! })}>View booking</Button></div>}
-        {chat?.handler === "human" && <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2 text-sm"><span>The front desk has this chat now</span><GoTo className="text-accent hover:underline" screen="conversations" params={{ id: chat.id }}>Open in inbox</GoTo></div>}
+        {chat?.handler === "human" && <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2 text-sm"><span>The front desk has this chat now</span><GoTo className="font-medium text-accent no-underline hover:text-ink" screen="conversations" params={{ id: chat.id }}>Open in inbox</GoTo></div>}
         <div className="chat__foot">
           {!enabled && <p className="m-0 text-sm text-warning">The AI Receptionist is paused, so nobody answers here.</p>}
           <div className="chat__compose">

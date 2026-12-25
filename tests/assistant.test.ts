@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { answer, suggestions } from "@/lib/assistant/answer";
+import { understand } from "@/lib/assistant/understand";
 import { briefing, draftReply } from "@/lib/assistant/briefing";
 import { makeContext } from "@/lib/assistant/context";
 import type { Memory, Proposal, Reply } from "@/lib/assistant/types";
@@ -145,5 +146,15 @@ describe("the assistant", () => {
     expect(all(talk("owner", "Write a daily report"))).not.toMatch(/Follow-up due/);
     expect(talk("doctor", "Tell me about Ananya Kulkarni", "Cancel her visit").text).toMatch(/does not include/);
     expect(all(talk("super_admin", "Show me the patients of Aarohan"))).toMatch(/can’t see patients/);
+  });
+  it("says what it understood before anything is sent, and changes nothing", () => {
+    const before = JSON.stringify(useDb.getState().appointments);
+    const c = as("receptionist");
+    expect(understand("book ananya kulkarni with dr sharma monday 11 am", c, {})).toMatchObject({ kind: "do", title: "Book Ananya Kulkarni" });
+    expect(understand("what is overdue", c, {})).toMatchObject({ kind: "no" });
+    expect(understand("book zorro khan with dr sharma", c, {})).toMatchObject({ kind: "ask", title: "No such name yet" });
+    expect(understand("who is waiting", c, {})).toMatchObject({ kind: "look" });
+    expect(understand("hi", c, {})).toBeUndefined();
+    expect(JSON.stringify(useDb.getState().appointments)).toBe(before);
   });
 });

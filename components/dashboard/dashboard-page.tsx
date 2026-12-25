@@ -239,7 +239,7 @@ export function Receptionist() {
   return (
     <Section title="AI Receptionist" description="What it did last" action={<GoTo screen="receptionist">Open</GoTo>}>
       {items.length ? (
-        <ActivityFeed label="AI Receptionist activity" items={items.map((a) => ({ id: a.id, icon: "spark", action: <button type="button" className="records__open hover:underline" onClick={() => open({ kind: "activity", id: a.id })}>{a.title}</button>, time: <RelativeTime date={a.at} locale="en-IN" /> }))} />
+        <ActivityFeed label="AI Receptionist activity" items={items.map((a) => ({ id: a.id, icon: "spark", action: <button type="button" className="records__open hover:text-accent" onClick={() => open({ kind: "activity", id: a.id })}>{a.title}</button>, time: <RelativeTime date={a.at} locale="en-IN" /> }))} />
       ) : <EmptyState icon="spark" title="Nothing at this branch yet" />}
     </Section>
   );

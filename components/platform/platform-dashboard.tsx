@@ -48,7 +48,7 @@ export function PlatformDashboard() {
             return (
               <li key={s} className="panel grid content-start gap-3">
                 <h3 className="m-0 flex justify-between text-base font-medium">{s}<span className="num text-ink-3">{here.length}</span></h3>
-                {here.length ? here.map((t) => <GoTo key={t.id} plain className="grid text-ink no-underline hover:underline" screen="tenants" params={{ id: t.id }}>{t.name}<small className="quiet">{t.city}, since {fmtDate(t.joinedOn)}</small></GoTo>) : <span className="quiet">Nobody here</span>}
+                {here.length ? here.map((t) => <GoTo key={t.id} plain className="grid text-ink no-underline hover:text-accent" screen="tenants" params={{ id: t.id }}>{t.name}<small className="quiet">{t.city}, since {fmtDate(t.joinedOn)}</small></GoTo>) : <span className="quiet">Nobody here</span>}
               </li>
             );
           })}

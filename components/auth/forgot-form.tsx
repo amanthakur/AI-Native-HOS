@@ -17,7 +17,7 @@ export function ForgotForm() {
           <TextField name="identity" label="Email or mobile number" autoComplete="username" />
         </SchemaForm>
       )}
-      <Link className="text-sm text-accent hover:underline" href="/login">Back to sign in</Link>
+      <Link className="text-sm font-medium text-accent no-underline hover:text-ink" href="/login">Back to sign in</Link>
     </>
   );
 }

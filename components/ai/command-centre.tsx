@@ -54,7 +54,7 @@ export function CommandCentre() {
                 <article className="panel grid h-full content-between gap-4">
                   <div className="grid gap-2">
                     <span className="quiet flex items-center gap-2"><Icon name={agentIcon(a.agentId)} className="text-accent" />{agent(a.agentId)?.name}, <RelativeTime date={a.at} locale="en-IN" /></span>
-                    <h3 className="m-0 text-base font-medium"><button type="button" className="records__open hover:underline" onClick={() => open({ kind: "activity", id: a.id })}>{a.title}</button></h3>
+                    <h3 className="m-0 text-base font-medium"><button type="button" className="records__open hover:text-accent" onClick={() => open({ kind: "activity", id: a.id })}>{a.title}</button></h3>
                     <p className="m-0 text-ink-2">{a.interpretation}</p>
                     {a.actions.at(-1)?.detail && <p className="m-0">{a.actions.at(-1)!.label}: <span className="font-medium">{a.actions.at(-1)!.detail}</span></p>}
                   </div>

@@ -11,8 +11,15 @@ gateway yet. Every patient, doctor and number is made up.
 
 ## Work starts in a chat
 
-Every role lands on **Ask**: the day in one sentence, drawn as a heartbeat, one place to write and what is waiting. The pages and
+Every role lands on **Ask**: the day in one sentence, one place to write and the work that is already prepared. The pages and
 dashboards are still in the sidebar for people who want to look around.
+
+- **The day is a line you can move through.** Each beat is an hour and holds its patients. Choose a beat, then a person, and the
+  chat starts with their record open. The light stands over the current hour and changes colour from morning to night.
+- **It understands while you type.** "book ananya monday 11 am" shows the visit it would prepare before you press Enter. A name it
+  does not know, or something your role may not do, shows up there too.
+- **Answers are pictures first:** calendar leaves for a move, gauges for stock, tiles for a patient, and one line for everything that
+  happened to them. Older answers fold to one line.
 
 - **Ask about a patient, then keep going.** "Prepare me for my next patient", then "Is she allergic to anything?", "Show her
   vitals". The chat remembers who it is about and shows the name above the message box. Type `@` to pick someone.

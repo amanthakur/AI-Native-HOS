@@ -2,7 +2,7 @@ import type { ScreenLink } from "@/lib/routes/registry";
 import type { ISODate } from "@/types";
 
 export type Tone = "neutral" | "good" | "warn" | "bad";
-export type Row = { id: string; title: string; detail?: string; value?: string; tone?: Tone; to?: ScreenLink; /** Opens the booking. */ visitId?: string };
+export type Row = { id: string; title: string; detail?: string; value?: string; tone?: Tone; to?: ScreenLink; /** Opens the booking. */ visitId?: string; /** A person, drawn with their initials. */ face?: boolean; /** How full it is, from 0 to 1, drawn as a small gauge. */ level?: number };
 
 /** Something the assistant has prepared. Nothing happens until a person presses the button. */
 export type Proposal = {
@@ -11,6 +11,8 @@ export type Proposal = {
   description?: string;
   facts: [label: string, value: string][];
   approveLabel: string;
+  /** Drawn as calendar leaves, so the day can be checked at a glance. */
+  when?: { date: ISODate; time?: string; from?: { date: ISODate; time?: string } };
   irreversible?: boolean;
   /** Words the person can change before they approve: a note, a reply. `run` gets them back. */
   draft?: { label: string; text: string };
@@ -22,6 +24,7 @@ export type Proposal = {
 export type Block =
   | { kind: "rows"; rows: Row[]; more?: { label: string; to: ScreenLink } }
   | { kind: "figures"; items: { label: string; value: string; note?: string }[] }
+  | { kind: "tiles"; items: { label: string; value: string; tone?: Tone; wide?: boolean }[] }
   | { kind: "bars"; title: string; unit: string; money?: boolean; items: { label: string; value: number }[] }
   | { kind: "slots"; doctorId: string; name: string; date: ISODate; times: string[] }
   | { kind: "proposal"; proposal: Proposal };

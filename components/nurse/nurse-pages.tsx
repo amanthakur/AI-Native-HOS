@@ -96,7 +96,7 @@ export function VitalsPage() {
   const pending = usePendingVitals();
   const [recording, setRecording] = useState<{ patient: Patient; visit?: Appointment } | null>(null);
   const columns: Col<Vitals>[] = [
-    { id: "patient", header: "Patient", sort: (v) => patient(v.patientId)?.name ?? "", cell: (v) => <GoTo plain className="text-ink no-underline hover:underline" screen="patient-profile" params={{ id: v.patientId }}>{patient(v.patientId)?.name}</GoTo> },
+    { id: "patient", header: "Patient", sort: (v) => patient(v.patientId)?.name ?? "", cell: (v) => <GoTo plain className="text-ink no-underline hover:text-accent" screen="patient-profile" params={{ id: v.patientId }}>{patient(v.patientId)?.name}</GoTo> },
     { id: "at", header: "Taken", sort: (v) => v.at, cell: (v) => <span className="num">{fmtDateTime(v.at)}</span> },
     { id: "bp", header: "Blood pressure", cell: (v) => <span className="num">{v.systolic}/{v.diastolic}</span> },
     { id: "pulse", header: "Pulse", hide: "sm", align: "end", cell: (v) => <span className="num">{v.pulse}</span> },

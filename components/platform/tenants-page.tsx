@@ -87,7 +87,7 @@ function TenantDrawer({ tenant: t, onClose }: { tenant: Tenant; onClose: () => v
       </div>
     )}>
       <div className="grid gap-8">
-        <Facts items={[["Status", <StatusBadge key="s" status={t.status} />], ["Plan", t.plan], ["Contact", t.contact], ["Email", <a key="e" className="text-accent hover:underline" href={`mailto:${t.email}`}>{t.email}</a>], ["Joined", fmtDate(t.joinedOn)], [t.status === "Trial" ? "Trial ends" : "Renews", fmtDate(t.renewsOn)], ["Branches", num(t.branches)], ["Users", num(t.users)], ["AI tasks this month", num(t.aiTasks)]]} />
+        <Facts items={[["Status", <StatusBadge key="s" status={t.status} />], ["Plan", t.plan], ["Contact", t.contact], ["Email", <a key="e" className="font-medium text-accent no-underline hover:text-ink" href={`mailto:${t.email}`}>{t.email}</a>], ["Joined", fmtDate(t.joinedOn)], [t.status === "Trial" ? "Trial ends" : "Renews", fmtDate(t.renewsOn)], ["Branches", num(t.branches)], ["Users", num(t.users)], ["AI tasks this month", num(t.aiTasks)]]} />
         {t.stage !== "Live" && <Section title="Onboarding"><ProgressTracker label="Onboarding" steps={STAGES.map((s, i) => ({ id: s, label: s, status: i < at ? "done" : i === at ? "current" : "todo" }))} /></Section>}
         <SupportAccess tenant={t} />
       </div>

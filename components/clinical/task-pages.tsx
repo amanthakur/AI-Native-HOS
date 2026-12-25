@@ -36,7 +36,7 @@ export function TaskRows({ tasks, limit = 50, empty = "No tasks" }: { tasks: Cli
           <Checkbox aria-label={`Done: ${t.title}`} checked={t.done} disabled={!can("tasks.manage")} onChange={(e) => void api.clinicalTasks.update(t.id, { done: e.target.checked })} />
           <span className="grid min-w-0 flex-1">
             <span className={t.done ? "text-ink-3 line-through" : ""}>{t.title}</span>
-            <small className="quiet"><GoTo plain className="text-ink-2 underline underline-offset-2" screen="patient-profile" params={{ id: t.patientId }}>{patient(t.patientId)?.name ?? t.patientId}</GoTo>, due {fmtStamp(t.dueAt)}, from {t.createdBy}</small>
+            <small className="quiet"><GoTo plain className="font-medium text-ink-2 no-underline hover:text-accent" screen="patient-profile" params={{ id: t.patientId }}>{patient(t.patientId)?.name ?? t.patientId}</GoTo>, due {fmtStamp(t.dueAt)}, from {t.createdBy}</small>
           </span>
           {t.priority === "Urgent" && !t.done && <Lozenge tone="danger">Urgent</Lozenge>}
         </li>
@@ -92,7 +92,7 @@ export function FollowUpRows({ items, limit = 50 }: { items: FollowUp[]; limit?:
     <ul className="rows">
       {[...items].sort((a, b) => a.dueOn.localeCompare(b.dueOn)).slice(0, limit).map((f) => (
         <li key={f.id} className="flex-wrap">
-          <span className="grid min-w-0 flex-[1_1_12rem]"><GoTo plain className="text-ink no-underline hover:underline" screen="patient-profile" params={{ id: f.patientId }}>{patient(f.patientId)?.name ?? f.patientId}</GoTo><small className="quiet">{f.reason}, {doctor(f.doctorId)?.name}</small></span>
+          <span className="grid min-w-0 flex-[1_1_12rem]"><GoTo plain className="text-ink no-underline hover:text-accent" screen="patient-profile" params={{ id: f.patientId }}>{patient(f.patientId)?.name ?? f.patientId}</GoTo><small className="quiet">{f.reason}, {doctor(f.doctorId)?.name}</small></span>
           <span className={`num text-sm ${f.status === "Pending" && f.dueOn < today() ? "text-danger" : "text-ink-2"}`}>{f.dueOn === today() ? "Today" : fmtDate(f.dueOn)}</span>
           <StatusBadge status={f.status} />
           {f.status !== "Done" && can("tasks.manage") && (

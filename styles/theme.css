@@ -61,3 +61,21 @@ body {
   color: var(--nv-ink);
   font: var(--nv-font-body);
 }
+/* No underlines anywhere. A link is told apart by weight, colour and, inside a sentence, a tinted ground. */
+a,
+button,
+abbr,
+summary,
+[class^="nv-"],
+[class*=" nv-"] {
+  text-decoration-line: none !important;
+}
+[data-status="cancelled"] > .nv-tasks__label {
+  text-decoration-line: line-through !important;
+}
+.nv-markdown a {
+  padding: 0 0.3em;
+  border-radius: 6px;
+  background: var(--nv-accent-soft);
+  font-weight: 550;
+}

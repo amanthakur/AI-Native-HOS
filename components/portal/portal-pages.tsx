@@ -46,9 +46,9 @@ export function PortalDashboard() {
     <Home actions={<Button variant="primary" icon="plus" onClick={() => go("portal-book")}>Book a visit</Button>}>
       {upcoming[0] ? <NextVisit visit={upcoming[0]} /> : <div className="panel"><EmptyState icon="calendar" title="No visit booked" description="Choose a department, a doctor and a time that suits you." action={<Button variant="primary" onClick={() => go("portal-book")}>Book a visit</Button>} /></div>}
       <Kpis columns={3} items={[
-        { label: "Upcoming visits", value: upcoming.length, note: <GoTo className="text-accent hover:underline" screen="portal-appointments">See all</GoTo> },
-        { label: "Balance due", value: inr(due), note: <GoTo className="text-accent hover:underline" screen="portal-bills">{due ? "See my bills" : "Nothing to pay"}</GoTo>, tone: undefined },
-        { label: "Documents", value: me.documents.length, note: <GoTo className="text-accent hover:underline" screen="portal-documents">Open documents</GoTo> },
+        { label: "Upcoming visits", value: upcoming.length, note: <GoTo className="font-medium text-accent no-underline hover:text-ink" screen="portal-appointments">See all</GoTo> },
+        { label: "Balance due", value: inr(due), note: <GoTo className="font-medium text-accent no-underline hover:text-ink" screen="portal-bills">{due ? "See my bills" : "Nothing to pay"}</GoTo>, tone: undefined },
+        { label: "Documents", value: me.documents.length, note: <GoTo className="font-medium text-accent no-underline hover:text-ink" screen="portal-documents">Open documents</GoTo> },
       ]} />
       <div className="grid gap-8 xl:grid-cols-2">
         <Section title="My doctors">

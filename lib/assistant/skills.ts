@@ -17,7 +17,7 @@ import type { AssistantContext } from "./context";
 import { draftReply } from "./briefing";
 import { report } from "./report";
 import { askWho, byTime, dayName, findPerson, first, live, parseDate, patientBrief, patientRow, PRONOUN, readTime, visitRow, whoIs, type Intent } from "./shared";
-import type { Block, Memory, Proposal, Reply, Row } from "./types";
+import type { Block, Memory, Proposal, Reply, Row, Tone } from "./types";
 
 // What the assistant can do in a conversation: questions about one patient, writing things down, moving visits and
 // the daily jobs of each role. Every change comes back as a proposal, and runs through the same checked data layer as the buttons.
@@ -108,14 +108,16 @@ function prepare(p: Patient, c: AssistantContext, visit?: Appointment): Reply {
   const note = clinical ? c.list("notes").filter((n) => n.patientId === p.id).sort((a, b) => b.at.localeCompare(a.at))[0] : undefined;
   const vitals = clinical ? c.list("vitals").filter((v) => v.patientId === p.id).sort((a, b) => b.at.localeCompare(a.at)) : [];
   const follow = c.can("tasks.view") ? c.list("followUps").filter((f) => f.patientId === p.id && f.status === "Pending")[0] : undefined;
-  const lines = [
-    visit && `**Why now:** ${visit.reason}, ${dayName(c, visit.date)} at ${fmtTime(visit.time)}${visit.status === "Checked in" ? ". Waiting outside" : ""}`,
-    clinical && `**Allergies:** ${p.allergies.join(", ") || "None recorded"}`, clinical && `**On record:** ${p.conditions.join(", ") || "No conditions"}`,
-    clinical && `**Medicines:** ${p.medications.map((m) => `${m.name}, ${m.dose.toLowerCase()}`).join("; ") || "None recorded"}`,
-    note && `**Last note, ${fmtDate(toISO(new Date(note.at)))}:** ${note.text}`, follow && `**Open follow-up:** ${follow.reason}, due ${fmtDate(follow.dueOn)}`,
-    clinical && (vitals.length ? `**Last vitals:** ${reading(vitals[0])}` : "**Vitals:** none recorded"),
-  ].filter(Boolean);
-  return seen(p, { text: `${visit && visit.date !== c.today ? `Nobody else is due today. Your next patient comes ${dayName(c, visit.date)}. ` : ""}**${p.name}**, ${p.age}, ${p.gender.toLowerCase()}.\n\n${lines.map((l) => `- ${l}`).join("\n")}`, read: ["Read the visit", ...(clinical ? ["Read allergies, medicines and notes", "Read the latest vitals"] : [])], next: aboutNext(p, c, "taking") });
+  const when = visit && (visit.status === "Checked in" ? "is waiting outside" : `comes ${dayName(c, visit.date)} at ${fmtTime(visit.time)}`);
+  const tiles: { label: string; value: string; tone?: Tone; wide?: boolean }[] = [];
+  if (visit) tiles.push({ label: "Why", value: visit.reason });
+  if (clinical) {
+    tiles.push({ label: "Allergies", value: p.allergies.join(", ") || "None recorded", tone: p.allergies.length ? "bad" : undefined }, { label: "On record", value: p.conditions.join(", ") || "No conditions" }, { label: "Medicines", value: p.medications.map((m) => `${m.name}, ${m.dose.toLowerCase()}`).join("; ") || "None recorded" });
+    if (vitals.length) tiles.push({ label: `Vitals, ${fmtDate(toISO(new Date(vitals[0].at)))}`, value: reading(vitals[0]), wide: true });
+    if (note) tiles.push({ label: `Last note, ${fmtDate(toISO(new Date(note.at)))}`, value: note.text, wide: true });
+  }
+  if (follow) tiles.push({ label: `Follow-up due ${fmtDate(follow.dueOn)}`, value: follow.reason, wide: true });
+  return seen(p, { text: `**${p.name}** ${when ?? "has no visit booked"}.${visit && visit.date !== c.today ? " Nobody else is due today." : ""}${clinical ? "" : ` ${p.age}, ${p.gender.toLowerCase()}.`}`, read: ["Read the visit", ...(clinical ? ["Read allergies, medicines and notes", "Read the latest vitals"] : [])], blocks: tiles.length ? [{ kind: "tiles", items: tiles }] : undefined, next: aboutNext(p, c, "taking") });
 }
 
 const noteProposal = (p: Patient, words: string, doctorId: string, c: AssistantContext): Reply => {
@@ -191,7 +193,7 @@ export const SKILLS: Intent[] = [
       const reason = after(text) || text.match(/\b(?:to|about)\s+(\p{Ll}[^.]{3,60})$/u)?.[1] || "Follow-up visit";
       const saved = { id: "" };
       return seen(p, { text: "I can add this to the follow-up list. It does not book a slot.", read: ["Read the patient’s visits"], then: [`Book ${p.id}`], blocks: [propose({
-        id: `follow-${p.id}-${date}`, title: `Follow up with ${p.name}`, facts: [["Due", fmtWeekday(date)], ["With", c.find("doctors", doctorId)?.name ?? ""], ["Reason", reason]], approveLabel: "Add follow-up",
+        id: `follow-${p.id}-${date}`, title: `Follow up with ${p.name}`, when: { date }, facts: [["Due", fmtWeekday(date)], ["With", c.find("doctors", doctorId)?.name ?? ""], ["Reason", reason]], approveLabel: "Add follow-up",
         run: async () => { saved.id = (await api.followUps.create({ patientId: p.id, doctorId, dueOn: date, reason: reason[0].toUpperCase() + reason.slice(1), status: "Pending" })).id; return `Added. It shows in your follow-ups on ${fmtWeekday(date)}.`; },
         undo: async () => api.followUps.remove(saved.id),
       })] });
@@ -247,7 +249,7 @@ export const SKILLS: Intent[] = [
       if (!slot) return { text: `${doctor.name} has no free slot in the two weeks after that.`, read: ["Checked free slots"], next: ["Who is free tomorrow?"] };
       const [was, more] = [{ doctorId: a.doctorId, date: a.date, time: a.time, status: a.status }, freeSlots(doctor, slot.date, busy).map((s) => s.time).filter((t) => t !== slot.time).slice(0, 3)];
       return { text: said && slot.date !== said ? `${doctor.name} is not free ${dayName(c, said)}. The next slot is below.` : "This slot is free. Nobody is told automatically.", read: ["Found the visit", `Checked ${doctor.name}’s free slots`], about: self ? undefined : a.patientId, view: self ? undefined : { kind: "day", date: slot.date, doctorId: doctor.id }, blocks: [propose({
-        id: `move-${a.id}-${slot.date}-${slot.time}`, title: self ? "Move your visit" : `Move ${a.patientName}’s visit`, facts: [["From", `${fmtWeekday(a.date)}, ${fmtTime(a.time)}`], ["To", `${fmtWeekday(slot.date)}, ${fmtTime(slot.time)}`], ["Doctor", doctor.name]], approveLabel: "Move visit",
+        id: `move-${a.id}-${slot.date}-${slot.time}`, title: self ? "Move your visit" : `Move ${a.patientName}’s visit`, when: { date: slot.date, time: slot.time, from: { date: a.date, time: a.time } }, facts: [["From", `${fmtWeekday(a.date)}, ${fmtTime(a.time)}`], ["To", `${fmtWeekday(slot.date)}, ${fmtTime(slot.time)}`], ["Doctor", doctor.name]], approveLabel: "Move visit",
         run: async () => { await rescheduleAppointment(a.id, doctor.id, slot.date, slot.time); return `Moved to **${fmtWeekday(slot.date)} at ${fmtTime(slot.time)}**. The reference stays ${a.id}.`; },
         undo: async () => { await rescheduleAppointment(a.id, was.doctorId, was.date, was.time); await api.appointments.update(a.id, { date: was.date, status: was.status }); },
       })], memory: { pending: { skill: "move", text: `${a.id} to ${fmtWeekday(slot.date).split(", ")[1]}` } }, next: more.map((t) => `${fmtTime(t)} instead`) };
@@ -267,7 +269,7 @@ export const SKILLS: Intent[] = [
       const leave = { id: `LV-${c.now.getTime()}`, from, to, reason: "Personal" };
       const rest = () => c.find("doctors", me.id)?.leaves ?? [];
       return { text: hit.length ? `**${plural(hit.length, "visit is", "visits are")}** booked in that time. ${hit.length === 1 ? "It stays" : "They stay"} booked until someone moves ${hit.length === 1 ? "it" : "them"}.` : "Nothing is booked in that time.", read: ["Read your bookings"], view: { kind: "day", date: from, doctorId: me.id }, blocks: [...(hit.length ? [{ kind: "rows" as const, rows: hit.slice(0, 6).map(visitRow(c)) }] : []), propose({
-        id: leave.id, title: "Put you on leave", description: "New bookings stop for these days.", facts: [["From", fmtWeekday(from)], ["To", fmtWeekday(to)], ["Visits to move", String(hit.length)]], approveLabel: "Save leave",
+        id: leave.id, title: "Put you on leave", description: "New bookings stop for these days.", when: { date: from }, facts: [["From", fmtWeekday(from)], ["To", fmtWeekday(to)], ["Visits to move", String(hit.length)]], approveLabel: "Save leave",
         run: async () => { await api.doctors.update(me.id, { leaves: [...rest(), leave] }); return `You are on leave ${from === to ? dayName(c, from) : `from ${fmtWeekday(from)} to ${fmtWeekday(to)}`}.`; },
         undo: () => api.doctors.update(me.id, { leaves: rest().filter((l) => l.id !== leave.id) }),
       })], then: hit.slice(0, 2).map((x) => `Move ${x.id}`) };
@@ -328,7 +330,7 @@ export const SKILLS: Intent[] = [
       const hits = ref ? [ref] : open.filter((i) => people.some((p) => p.id === i.patientId));
       const settled = c.list("invoices").find((i) => text.toUpperCase().includes(i.id)) ?? (hits.length ? undefined : c.list("invoices").find((i) => findPerson(text, [{ id: i.patientId, name: i.patientName }]).length));
       if (!ref && settled) return { text: `${settled.id} for **${settled.patientName}** is already paid.`, read: ["Read the invoice"], next: ["What is overdue?"] };
-      if (hits.length !== 1) return { text: hits.length ? "Which invoice was paid?" : "I found no open invoice for that. These are open. Say the patient’s name or the invoice number.", read: [`Read ${plural(open.length, "open invoice")}`], blocks: [{ kind: "rows", rows: (hits.length ? hits : open).slice(0, 5).map((i) => ({ id: i.id, title: i.patientName, detail: i.id, value: inr(invoiceDue(i)) })) }], next: (hits.length ? hits : open).slice(0, 2).map((i) => `Record payment for ${i.id}`) };
+      if (hits.length !== 1) return { text: hits.length ? "Which invoice was paid?" : "I found no open invoice for that. These are open. Say the patient’s name or the invoice number.", read: [`Read ${plural(open.length, "open invoice")}`], blocks: [{ kind: "rows", rows: (hits.length ? hits : open).slice(0, 5).map((i) => ({ id: i.id, face: true, title: i.patientName, detail: i.id, value: inr(invoiceDue(i)) })) }], next: (hits.length ? hits : open).slice(0, 2).map((i) => `Record payment for ${i.id}`) };
       const i = hits[0];
       const said = Number(text.replace(i.id, "").replace(/INV-[\d-]+/gi, "").match(/(?:₹|rs\.?|inr)?\s*(\d[\d,]*)/i)?.[1]?.replace(/,/g, ""));
       const [due, amount] = [invoiceDue(i), said || invoiceDue(i)];
@@ -390,7 +392,7 @@ export const SKILLS: Intent[] = [
     run: (text, c) => {
       const [p, ...others] = findProduct(text, c);
       if (!p) return undefined;
-      return { text: `${p.name}: **${num(p.quantity)}** in stock.${stockStatus(p) === "In stock" ? "" : ` That is below the reorder level of ${num(p.reorderLevel)}.`}`, read: ["Read the product"], blocks: [{ kind: "figures", items: [{ label: "In stock", value: num(p.quantity), note: stockStatus(p) }, { label: "Reorder at", value: num(p.reorderLevel) }, { label: "Price", value: inr(p.sellingPrice), note: `Bought at ${inr(p.purchasePrice)}` }, { label: "Expires", value: fmtDate(p.expiry), note: `Batch ${p.batch}` }] }], next: [c.can("inventory.dispense") && p.quantity > 0 && `Sell 1 ${p.name.split(",")[0]}`, others[0] && others[0].name !== p.name && `How many ${others[0].name.split(",")[0]} are left?`, "What is low in stock?"].filter((x): x is string => !!x) };
+      return { text: `${p.name}: **${num(p.quantity)}** in stock.${stockStatus(p) === "In stock" ? "" : ` That is below the reorder level of ${num(p.reorderLevel)}.`}`, read: ["Read the product"], blocks: [{ kind: "rows", rows: [{ id: p.id, title: p.name, detail: `Reorder at ${num(p.reorderLevel)}`, value: p.quantity ? `${num(p.quantity)} left` : "Out", tone: stockStatus(p) === "In stock" ? "good" : p.quantity ? "warn" : "bad", level: Math.min(1, p.quantity / (p.reorderLevel * 3)) }] }, { kind: "figures", items: [{ label: "In stock", value: num(p.quantity), note: stockStatus(p) }, { label: "Reorder at", value: num(p.reorderLevel) }, { label: "Price", value: inr(p.sellingPrice), note: `Bought at ${inr(p.purchasePrice)}` }, { label: "Expires", value: fmtDate(p.expiry), note: `Batch ${p.batch}` }] }], next: [c.can("inventory.dispense") && p.quantity > 0 && `Sell 1 ${p.name.split(",")[0]}`, others[0] && others[0].name !== p.name && `How many ${others[0].name.split(",")[0]} are left?`, "What is low in stock?"].filter((x): x is string => !!x) };
     },
   },
   {
@@ -478,5 +480,5 @@ export function factsInstead(text: string, c: AssistantContext, memory: Memory):
   if (!c.can("patients.view_medical_history")) return undefined;
   const { patient: p } = whoIs(text, c, memory);
   if (!p) return undefined;
-  return seen(p, { text: `I can’t advise on diagnosis, medicines or treatment. That is your decision. This is what the record holds for **${p.name}**.`, read: ["Read allergies, conditions and medicines"], blocks: [{ kind: "rows", rows: [{ id: "a", title: "Allergies", detail: p.allergies.join(", ") || "None recorded", tone: p.allergies.length ? "warn" : "neutral" }, { id: "c", title: "On record", detail: p.conditions.join(", ") || "No conditions" }, { id: "m", title: "Medicines", detail: p.medications.map((m) => `${m.name}, ${m.dose.toLowerCase()}`).join("; ") || "None recorded" }] }], next: aboutNext(p, c, "taking") });
+  return seen(p, { text: `I can’t advise on diagnosis, medicines or treatment. That is your decision. This is what the record holds for **${p.name}**.`, read: ["Read allergies, conditions and medicines"], blocks: [{ kind: "tiles", items: [{ label: "Allergies", value: p.allergies.join(", ") || "None recorded", tone: p.allergies.length ? "bad" : undefined }, { label: "On record", value: p.conditions.join(", ") || "No conditions" }, { label: "Medicines", value: p.medications.map((m) => `${m.name}, ${m.dose.toLowerCase()}`).join("; ") || "None recorded" }] }], next: aboutNext(p, c, "taking") });
 }

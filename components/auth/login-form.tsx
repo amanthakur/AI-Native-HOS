@@ -80,7 +80,7 @@ export function LoginForm() {
           <PasswordField name="password" label="Password" autoComplete="current-password" />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Checkbox label="Remember me" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-            <Link className="text-sm text-accent hover:underline" href="/forgot-password">Forgot password?</Link>
+            <Link className="text-sm font-medium text-accent no-underline hover:text-ink" href="/forgot-password">Forgot password?</Link>
           </div>
         </SchemaForm>
       ) : <OtpForm identity={identity} onDone={accepted} />}

@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Avatar, Button, CopyButton, EmptyState, Icon, Markdown } from "neev";
+import { Avatar, Button, CopyButton, EmptyState, Icon, Markdown, type IconSource } from "neev";
 import { heartPulse } from "neev/icons";
 import { GoTo } from "@/components/ui/go-to";
-import { StatusBadge } from "@/components/ui/status";
 import { useAsk, useAssistantContext } from "@/hooks/use-assistant";
-import { byTime, dayName, first, live } from "@/lib/assistant/shared";
+import { first, live } from "@/lib/assistant/shared";
 import type { View } from "@/lib/assistant/types";
 import { invoiceDue } from "@/lib/billing";
 import { dayState, slotsFor } from "@/lib/scheduling";
@@ -39,36 +38,50 @@ function PatientView({ id }: { id: string }) {
   const p = c?.find("patients", id);
   if (!c || !p) return <EmptyState icon="user" title="This patient is not on your list" />;
   const clinical = c.can("patients.view_medical_history");
-  const visits = c.list("appointments").filter((a) => a.patientId === id && live(a)).sort(byTime);
-  const next = visits.find((a) => a.date >= c.today && a.status !== "Completed");
-  const last = visits.filter((a) => a.status === "Completed").at(-1);
+  const visits = c.list("appointments").filter((a) => a.patientId === id && live(a));
   const vitals = clinical ? c.list("vitals").filter((v) => v.patientId === id).sort((a, b) => b.at.localeCompare(a.at))[0] : undefined;
   const notes = clinical ? c.list("notes").filter((n) => n.patientId === id).sort((a, b) => b.at.localeCompare(a.at)) : [];
   const follow = c.can("tasks.view") ? c.list("followUps").filter((f) => f.patientId === id && f.status === "Pending").sort((a, b) => a.dueOn.localeCompare(b.dueOn)) : [];
   const due = c.can("billing.view") ? c.list("invoices").filter((i) => i.patientId === id).reduce((n, i) => n + invoiceDue(i), 0) : undefined;
+  // Everything that happened and is planned, on one line, newest first.
+  const nowISO = c.now.toISOString();
+  const local = (iso: string) => toISO(new Date(iso));
+  const day = (d: string) => (d === c.today ? "Today" : d === addDays(c.today, 1) ? "Tomorrow" : fmtDate(d));
+  const story = [
+    ...visits.map((a) => ({ id: a.id, at: new Date(`${a.date}T${a.time}`).toISOString(), when: `${day(a.date)}, ${fmtTime(a.time)}`, icon: "calendar" as IconSource, title: `${a.reason}, ${c.find("doctors", a.doctorId)?.name ?? "a doctor"}. ${a.status}`, visit: a.id as string | undefined })),
+    ...follow.map((f) => ({ id: f.id, at: new Date(`${f.dueOn}T23:59`).toISOString(), when: `Due ${day(f.dueOn).replace(/^To/, "to")}`, icon: "clock" as IconSource, title: `Follow-up: ${f.reason.toLowerCase()}`, visit: undefined })),
+    ...notes.map((n) => ({ id: n.id, at: n.at, when: day(local(n.at)), icon: "edit" as IconSource, title: n.text, visit: undefined })),
+    ...(clinical ? c.list("vitals").filter((v) => v.patientId === id) : []).map((v) => ({ id: v.id, at: v.at, when: day(local(v.at)), icon: heartPulse as IconSource, title: `Vitals by ${v.by}: ${v.systolic}/${v.diastolic}, pulse ${v.pulse}`, visit: undefined })),
+  ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 9);
   const about = { about: id, names: [p.name] };
   return (
     <div className="sheet-view">
-      <header className="sheet-view__who"><Avatar name={p.name} size="lg" decorative /><div className="min-w-0"><strong>{p.name}</strong><span>{p.age}, {p.gender}. {p.id}</span></div></header>
-      {clinical && <p className="allergy" data-on={p.allergies.length ? "" : undefined}><Icon name={p.allergies.length ? "alert" : "check"} />{p.allergies.length ? <span><strong>Allergies:</strong> {p.allergies.join(", ")}</span> : <span>No allergies recorded</span>}</p>}
+      <header className="life">
+        <Avatar name={p.name} size="lg" decorative />
+        <div className="min-w-0"><strong>{p.name}</strong><span>{p.age}, {p.gender}. {p.id}</span></div>
+        {clinical && <p data-on={p.allergies.length ? "" : undefined}><Icon name={p.allergies.length ? "alert" : "check"} />{p.allergies.length ? <span>Allergies: <strong>{p.allergies.join(", ")}</strong></span> : <span>No allergies recorded</span>}</p>}
+      </header>
       <div className="sheet-view__do">
         {c.can("patients.write_notes") && <Button size="sm" icon="edit" onClick={() => ask("Write a note", about)}>Note</Button>}
         {c.can("patients.record_vitals") && <Button size="sm" icon={heartPulse} onClick={() => ask("Record vitals", about)}>Vitals</Button>}
         {c.can("appointments.create") && <Button size="sm" icon="calendar" onClick={() => ask("Book a visit", about)}>Book</Button>}
       </div>
-      <section><h3>Visits</h3>
-        <ul className="sheet-view__rows">
-          {next ? <li><button type="button" onClick={() => open({ kind: "view-appointment", id: next.id })}><span>{dayName(c, next.date).replace(/^on /, "").replace(/^t/, "T")}, {fmtTime(next.time)}<small>{next.reason}</small></span><StatusBadge status={next.status} /></button></li> : <li className="quiet">No visit booked</li>}
-          {last && <li><button type="button" onClick={() => open({ kind: "view-appointment", id: last.id })}><span>{fmtDate(last.date)}<small>{c.find("doctors", last.doctorId)?.name}</small></span><StatusBadge status={last.status} /></button></li>}
-          {follow.slice(0, 2).map((f) => <li key={f.id}><div><span>Follow-up due {fmtDate(f.dueOn)}<small>{f.reason}</small></span></div></li>)}
-        </ul>
-      </section>
       {clinical && <section><h3>Vitals</h3>{vitals ? <><dl className="readings"><div><dt>BP</dt><dd>{vitals.systolic}/{vitals.diastolic}</dd></div><div><dt>Pulse</dt><dd>{vitals.pulse}</dd></div><div><dt>Temp</dt><dd>{vitals.temperature.toFixed(1)}°</dd></div><div><dt>Oxygen</dt><dd>{vitals.spo2}%</dd></div></dl><small className="quiet">{fmtDate(toISO(new Date(vitals.at)))}, by {vitals.by}</small></> : <p className="quiet m-0">None recorded</p>}</section>}
       {clinical && <section><h3>On record</h3><ul className="sheet-view__rows">
         <li><div><span>{p.conditions.join(", ") || "No conditions"}<small>Conditions</small></span></div></li>
         {p.medications.length ? p.medications.map((m) => <li key={m.id}><div><span>{m.name}<small>{m.dose}, since {fmtDate(m.since)}</small></span></div></li>) : <li><div><span>None recorded<small>Medicines</small></span></div></li>}
       </ul></section>}
-      {notes.length > 0 && <section><h3>Last note</h3><p className="m-0">{notes[0].text}</p><small className="quiet">{c.find("doctors", notes[0].doctorId)?.name ?? "A doctor"}, {fmtDate(toISO(new Date(notes[0].at)))}</small></section>}
+      <section><h3>Story</h3>
+        <ol className="story">
+          {story.map((e, i) => (
+            <li key={e.id} data-when={e.at >= nowISO ? "next" : "past"} data-turn={e.at < nowISO && (i === 0 || story[i - 1].at >= nowISO) ? "" : undefined}>
+              <Icon name={e.icon} />
+              {e.visit ? <button type="button" onClick={() => open({ kind: "view-appointment", id: e.visit! })}><time>{e.when}</time><span>{e.title}</span></button> : <div><time>{e.when}</time><span>{e.title}</span></div>}
+            </li>
+          ))}
+          {!story.length && <li className="quiet">Nothing yet</li>}
+        </ol>
+      </section>
       {!clinical && <section><h3>Contact</h3><p className="m-0">{p.phone}</p><p className="m-0 quiet">{[p.address, p.city].filter(Boolean).join(", ")}</p></section>}
       {due !== undefined && <section><h3>To pay</h3><p className="m-0 num text-lg font-medium">{inr(due)}</p></section>}
       <GoTo className="sheet-view__all" screen="patient-profile" params={{ id }}>Open the full record<Icon name="arrow-right" /></GoTo>

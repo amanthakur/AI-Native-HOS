@@ -9,6 +9,7 @@
 @import "../styles/frame.css";
 @import "../styles/assistant.css";
 @import "../styles/ask.css";
+@import "../styles/stage.css";
 
 /* Neev's tokens as Tailwind utilities: text-ink-2, bg-sunken, border-line, rounded-lg… */
 @theme inline {

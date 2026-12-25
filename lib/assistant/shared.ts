@@ -28,8 +28,8 @@ export const readTime = (text: string, free: string[]) => {
 export const byTime = (a: Appointment, b: Appointment) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`);
 export const live = (a: Appointment) => a.status !== "Cancelled" && a.status !== "No-show";
 export const dayName = (c: AssistantContext, d: string) => (d === c.today ? "today" : d === addDays(c.today, 1) ? "tomorrow" : `on ${fmtWeekday(d)}`);
-export const visitRow = (c: AssistantContext) => (a: Appointment): Row => ({ id: a.id, title: a.patientName, detail: `${a.date === c.today ? "" : `${fmtWeekday(a.date)}, `}${fmtTime(a.time)}, ${c.find("doctors", a.doctorId)?.name ?? ""}`, value: a.status, tone: a.status === "Pending" ? "warn" : a.status === "Completed" ? "good" : "neutral", visitId: a.id });
-export const patientRow = (p: Patient): Row => ({ id: p.id, title: p.name, detail: `${p.age}, ${p.gender}. ${p.id}`, to: { screen: "patient-profile", params: { id: p.id } } });
+export const visitRow = (c: AssistantContext) => (a: Appointment): Row => ({ id: a.id, title: a.patientName, detail: `${a.date === c.today ? "" : `${fmtWeekday(a.date)}, `}${fmtTime(a.time)}, ${c.find("doctors", a.doctorId)?.name ?? ""}`, value: a.status, tone: a.status === "Pending" ? "warn" : a.status === "Completed" ? "good" : "neutral", visitId: a.id, face: true });
+export const patientRow = (p: Patient): Row => ({ id: p.id, title: p.name, detail: `${p.age}, ${p.gender}. ${p.id}`, to: { screen: "patient-profile", params: { id: p.id } }, face: true });
 export const first = (name: string) => name.replace("Dr. ", "").split(" ")[0];
 
 /** Whole words of a name in a message. A first name alone counts only when one person has it. */

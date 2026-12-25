@@ -72,7 +72,7 @@ export function RoleSettings() {
 function Matrix({ roles, onPick }: { roles: Row[]; onPick: (id: string) => void }) {
   return (
     <Table label="Permission matrix" className="matrix">
-      <thead><tr><th scope="col">Permission</th>{roles.map((r) => <th key={r.id} scope="col"><button type="button" className="records__open hover:underline" onClick={() => onPick(r.id)}>{r.name.replace("Hospital ", "")}</button></th>)}</tr></thead>
+      <thead><tr><th scope="col">Permission</th>{roles.map((r) => <th key={r.id} scope="col"><button type="button" className="records__open hover:text-accent" onClick={() => onPick(r.id)}>{r.name.replace("Hospital ", "")}</button></th>)}</tr></thead>
       {PERMISSION_GROUPS.map((g) => (
         <tbody key={g.title}>
           <tr><th scope="rowgroup" colSpan={roles.length + 1} className="matrix__group">{g.title}</th></tr>

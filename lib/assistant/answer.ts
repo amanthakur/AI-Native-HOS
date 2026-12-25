@@ -155,7 +155,7 @@ const INTENTS: Intent[] = [
     run: (_t, c) => {
       const list = c.list("conversations").filter((x) => x.status === "Human handoff");
       const read = [`Read the status of ${plural(c.list("conversations").length, "conversation")}`];
-      return list.length ? { text: `**${plural(list.length, "chat")}** need${list.length === 1 ? "s" : ""} a person. The AI Receptionist has stopped replying there.`, read, blocks: [{ kind: "rows", rows: list.map((x) => ({ id: x.id, title: x.name, detail: x.handoffReason, value: x.assignee ?? "Nobody yet", tone: /chest|emergency/i.test(x.handoffReason ?? "") ? "bad" : "warn", to: { screen: "conversations", params: { id: x.id } } })) }] } : { text: "The AI Receptionist is handling every open chat.", read };
+      return list.length ? { text: `**${plural(list.length, "chat")}** need${list.length === 1 ? "s" : ""} a person. The AI Receptionist has stopped replying there.`, read, blocks: [{ kind: "rows", rows: list.map((x) => ({ id: x.id, face: true, title: x.name, detail: x.handoffReason, value: x.assignee ?? "Nobody yet", tone: /chest|emergency/i.test(x.handoffReason ?? "") ? "bad" : "warn", to: { screen: "conversations", params: { id: x.id } } })) }] } : { text: "The AI Receptionist is handling every open chat.", read };
     },
   },
   {
@@ -219,7 +219,7 @@ const INTENTS: Intent[] = [
       if (/outstanding|overdue|unpaid|due|owe/i.test(text)) {
         const open = invoices.filter((i) => invoiceDue(i) > 0).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
         const late = open.filter((i) => paymentStatus(i) === "Overdue");
-        return { text: open.length ? `**${inr(open.reduce((n, i) => n + invoiceDue(i), 0))}** is still to come in on ${plural(open.length, "invoice")}. ${late.length ? `${plural(late.length, "is", "are")} past the due date.` : "None is late."}` : "Every invoice is paid.", read, blocks: open.length ? [{ kind: "rows", rows: open.slice(0, 6).map((i) => ({ id: i.id, title: i.patientName, detail: `${i.id}, due ${fmtDate(i.dueDate)}`, value: inr(invoiceDue(i)), tone: paymentStatus(i) === "Overdue" ? "bad" : "neutral" })), more: { label: "Open all", to: { screen: "outstanding" } } }] : undefined };
+        return { text: open.length ? `**${inr(open.reduce((n, i) => n + invoiceDue(i), 0))}** is still to come in on ${plural(open.length, "invoice")}. ${late.length ? `${plural(late.length, "is", "are")} past the due date.` : "None is late."}` : "Every invoice is paid.", read, blocks: open.length ? [{ kind: "rows", rows: open.slice(0, 6).map((i) => ({ id: i.id, face: true, title: i.patientName, detail: `${i.id}, due ${fmtDate(i.dueDate)}`, value: inr(invoiceDue(i)), tone: paymentStatus(i) === "Overdue" ? "bad" : "neutral" })), more: { label: "Open all", to: { screen: "outstanding" } } }] : undefined };
       }
       const payments = invoices.flatMap((i) => i.payments);
       const todays = payments.filter((p) => toISO(new Date(p.at)) === c.today);
@@ -280,7 +280,7 @@ const INTENTS: Intent[] = [
     run: (_t, c) => {
       const team = c.list("staff").filter((s) => s.status === "Active");
       const out = team.filter((s) => s.attendance === "Absent" || s.attendance === "On leave" || s.attendance === "Late");
-      return { text: `**${team.length - out.filter((s) => s.attendance !== "Late").length} of ${team.length}** people are in today.`, read: [`Read attendance for ${plural(team.length, "person", "people")}`], blocks: out.length ? [{ kind: "rows", rows: out.map((s) => ({ id: s.id, title: s.name, detail: `${s.role}, ${c.find("branches", s.branchId)?.city ?? ""}`, value: s.attendance, tone: s.attendance === "Absent" ? "bad" : "warn" })), more: { label: "Open staff", to: { screen: "staff" } } }] : undefined };
+      return { text: `**${team.length - out.filter((s) => s.attendance !== "Late").length} of ${team.length}** people are in today.`, read: [`Read attendance for ${plural(team.length, "person", "people")}`], blocks: out.length ? [{ kind: "rows", rows: out.map((s) => ({ id: s.id, face: true, title: s.name, detail: `${s.role}, ${c.find("branches", s.branchId)?.city ?? ""}`, value: s.attendance, tone: s.attendance === "Absent" ? "bad" : "warn" })), more: { label: "Open staff", to: { screen: "staff" } } }] : undefined };
     },
   },
   {
@@ -311,7 +311,7 @@ const INTENTS: Intent[] = [
   },
 ];
 
-const stockRow = (p: Product): Row => ({ id: p.id, title: p.name, detail: `Reorder at ${num(p.reorderLevel)}`, value: p.quantity ? `${num(p.quantity)} left` : "Out", tone: p.quantity ? "warn" : "bad" });
+const stockRow = (p: Product): Row => ({ id: p.id, title: p.name, detail: `Reorder at ${num(p.reorderLevel)}`, value: p.quantity ? `${num(p.quantity)} left` : "Out", tone: p.quantity ? "warn" : "bad", level: Math.min(1, p.quantity / p.reorderLevel) });
 
 function book(text: string, c: AssistantContext, memory: Memory): Reply {
   const mine = c.session.base === "patient";
@@ -321,7 +321,7 @@ function book(text: string, c: AssistantContext, memory: Memory): Reply {
   const about = withDoctor ? text.slice(0, text.toLowerCase().indexOf(withDoctor.toLowerCase())) : text;
   const who: ReturnType<typeof whoIs> = mine ? { patient: c.list("patients")[0] } : whoIs(about, c, { ...memory, about: memory.patientId ?? memory.about });
   // "book zorro khan" in small letters: a word the booking can't explain is a name, so nobody else gets booked.
-  const extra = !mine && who.patient && !findPerson(about, [who.patient]).length && !memory.patientId ? about.toLowerCase().replace(/\b(book|schedule|an?|the|visit|appointment|slot|consultation|for|her|him|them|this|next|first|free|patient|please|new|fix|follow|up|online|on|at|in|of|to|again|am|pm|morning|afternoon|evening|today|tomorrow|day|after|week|weeks|month|days|(mon|tues?|wednes|wed|thurs?|fri|satur|sat|sun)(day)?|\d+(st|nd|rd|th)?|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|two|one|three)\b/g, "").match(/\p{L}{3,}/u)?.[0] : undefined;
+  const extra = !mine && !who.many && !memory.patientId && !(who.patient && findPerson(about, [who.patient]).length) ? about.toLowerCase().replace(/\b(book|schedule|fix|make|get|doctor|dr|someone|somebody|general|check|checkup|with|and|an?|the|visit|appointment|slot|consultation|for|her|him|them|this|next|first|free|patient|please|new|fix|follow|up|online|on|at|in|of|to|again|am|pm|morning|afternoon|evening|today|tomorrow|day|after|week|weeks|month|days|(mon|tues?|wednes|wed|thurs?|fri|satur|sat|sun)(day)?|\d+(st|nd|rd|th)?|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|two|one|three)\b/g, "").match(/\p{L}{3,}/u)?.[0] : undefined;
   const stranger = who.unknown ?? (extra && !findDepartment(extra, c.list("departments")) && !c.list("departments").some((d) => d.name.toLowerCase().includes(extra)) ? extra : undefined);
   const people = who.many ?? [];
   const patient = stranger ? undefined : who.patient;
@@ -346,7 +346,7 @@ function book(text: string, c: AssistantContext, memory: Memory): Reply {
   return {
     text: `${kept.date && slot!.date !== kept.date ? `Nothing is free ${dayName(c, kept.date)}. The next slot` : "This slot"} is free. Check it, then book.`, read: [...read, `Checked the hours and bookings of ${plural(choice.length, "doctor")}`], memory: kept,
     blocks: [{ kind: "proposal", proposal: {
-      id: `book-${patient.id}-${d.id}-${slot!.date}-${slot!.time}`, title: mine ? "Book your visit" : `Book ${patient.name}`, facts: [["Doctor", `${d.name}, ${d.specialization}`], ["When", `${fmtWeekday(slot!.date)} at ${fmtTime(slot!.time)}`], ["Where", c.find("branches", d.branchId)?.name ?? ""], ["Fee", inr(d.fee)]], approveLabel: "Book visit",
+      id: `book-${patient.id}-${d.id}-${slot!.date}-${slot!.time}`, title: mine ? "Book your visit" : `Book ${patient.name}`, when: { date: slot!.date, time: slot!.time }, facts: [["Doctor", `${d.name}, ${d.specialization}`], ["When", `${fmtWeekday(slot!.date)} at ${fmtTime(slot!.time)}`], ["Where", c.find("branches", d.branchId)?.name ?? ""], ["Fee", inr(d.fee)]], approveLabel: "Book visit",
       run: async () => {
         const a = await bookAppointment({ patientId: patient.id, patientName: patient.name, phone: patient.phone, age: patient.age, gender: patient.gender, doctorId: d.id, date: slot!.date, time: slot!.time, type: "In-person", reason: "Booked through the assistant", source: mine ? "Website" : "Reception", status: mine && !c.settings?.appointments.autoConfirm ? "Pending" : "Confirmed" });
         booked.set(`${patient.id}${d.id}${slot!.date}${slot!.time}`, a.id);

@@ -15,7 +15,9 @@ import type { Tone } from "./types";
 export type Part = string | { text: string; to?: ScreenLink };
 /** One thing that waits for this person. `ask` hands it to the assistant, which prepares the action. */
 export type Decision = { id: string; icon: "chat" | "spark" | "undo" | "calendar" | "box" | "clock" | "heart" | "lock" | "rupee" | "home"; title: string; detail: string; tone: Tone; ask?: string; to?: ScreenLink; label: string };
-export type Pulse = { title: string; /** How far into the current hour it is, from 0 to 1. */ part?: number; unit: string; money?: boolean; points: { label: string; value: number; state: "past" | "now" | "next" }[] };
+export type Pulse = { title: string; /** How far into the current hour it is, from 0 to 1. */ part?: number; unit: string; money?: boolean; points: Beat[] };
+/** One beat of the line. With `people`, they can be opened from it; with `ask`, it is a question to the assistant. */
+export type Beat = { label: string; value: number; state: "past" | "now" | "next"; people?: { visitId: string; patientId: string; name: string; time: string; reason: string; status: string }[]; ask?: string };
 export type Briefing = { greeting: string; lead: Part[]; decisions: Decision[]; pulse?: Pulse };
 
 const hello = (h: number) => (h < 5 ? "Hello" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening");
@@ -25,8 +27,9 @@ const are = (n: number) => (n === 1 ? "is" : "are");
 /** Visits for each hour of today: the shape of the day. */
 function visitPulse(c: AssistantContext): Pulse {
   const hour = c.now.getHours();
-  const visits = c.list("appointments").filter((a) => a.date === c.today && live(a.status));
-  return { title: "Visits through the day", part: c.now.getMinutes() / 60, unit: "visit", points: Array.from({ length: 11 }, (_, i) => i + 9).map((h) => ({ label: fmtTime(`${String(h).padStart(2, "0")}:00`).replace(":00", ""), value: visits.filter((a) => Number(a.time.slice(0, 2)) === h).length, state: h < hour ? "past" : h === hour ? "now" : "next" })) };
+  const visits = c.list("appointments").filter((a) => a.date === c.today && live(a.status)).sort((a, b) => a.time.localeCompare(b.time));
+  const at = (h: number) => visits.filter((a) => Number(a.time.slice(0, 2)) === h);
+  return { title: "Visits through the day", part: c.now.getMinutes() / 60, unit: "visit", points: Array.from({ length: 11 }, (_, i) => i + 9).map((h) => ({ label: fmtTime(`${String(h).padStart(2, "0")}:00`).replace(":00", ""), value: at(h).length, people: at(h).map((a) => ({ visitId: a.id, patientId: a.patientId, name: a.patientName, time: a.time, reason: a.reason, status: a.status })), state: h < hour ? "past" : h === hour ? "now" : "next" })) };
 }
 /** Two weeks of daily totals, ending today. */
 function dayPulse(c: AssistantContext, title: string, unit: string, items: { at: string; value: number }[], money?: boolean): Pulse {
@@ -41,7 +44,7 @@ export function briefing(c: AssistantContext): Briefing {
 
 function pulse(c: AssistantContext): Pulse {
   switch (c.session.base) {
-    case "super_admin": return { title: "AI tasks by hospital, this month", unit: "task", points: [...c.list("tenants")].filter((t) => t.aiTasks).sort((a, b) => b.aiTasks - a.aiTasks).map((t) => ({ label: t.name.split(" ")[0], value: t.aiTasks, state: t.aiTasks / PLAN_TASKS[t.plan] > 0.8 ? "now" : "past" })) };
+    case "super_admin": return { title: "AI tasks by hospital, this month", unit: "task", points: [...c.list("tenants")].filter((t) => t.aiTasks).sort((a, b) => b.aiTasks - a.aiTasks).map((t) => ({ label: t.name.split(" ")[0], value: t.aiTasks, ask: `Tell me about ${t.name}`, state: t.aiTasks / PLAN_TASKS[t.plan] > 0.8 ? "now" : "past" })) };
     case "pharmacist": return dayPulse(c, "Units dispensed, last two weeks", "unit", c.list("movements").filter((m) => m.quantity < 0).map((m) => ({ at: m.at, value: -m.quantity })));
     case "store_manager": return dayPulse(c, "Items issued, last two weeks", "item", c.list("movements").filter((m) => m.quantity < 0).map((m) => ({ at: m.at, value: -m.quantity })));
     case "accountant": return dayPulse(c, "Money received, last two weeks", "", c.list("invoices").flatMap((i) => i.payments).map((p) => ({ at: p.at, value: Math.max(0, p.amount) })), true);

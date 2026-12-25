@@ -86,16 +86,6 @@ button.chip--dark:hover {
   letter-spacing: -0.03em;
   text-wrap: pretty;
 }
-.brief__link {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--beat);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.22em;
-}
-a.brief__link:hover {
-  color: var(--beat);
-}
 .brief__actions {
   display: flex;
   flex-wrap: wrap;
@@ -121,16 +111,6 @@ a.brief__link:hover {
   margin: 0;
   color: var(--on-deep-2);
   font-size: var(--nv-text-sm);
-}
-.brief__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
-}
-.brief__foot > .chips {
-  min-width: 0;
 }
 .brief :focus-visible {
   outline-color: var(--beat);
@@ -209,71 +189,6 @@ a.brief__link:hover {
 }
 @keyframes grow {
   from { transform: scaleY(0.1); opacity: 0; }
-}
-/* What waits for a person. */
-.needs {
-  display: grid;
-  gap: 0.75rem;
-}
-.needs h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  margin: 0;
-  font: var(--nv-font-heading-sm);
-  letter-spacing: -0.02em;
-}
-.needs ul {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  gap: 0.75rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr));
-  list-style: none;
-}
-.need {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  align-items: start;
-  justify-items: start;
-  padding: 1rem 1.125rem 1.125rem;
-  border-radius: var(--card-radius);
-  background: var(--nv-surface);
-  box-shadow: var(--card-shadow);
-  gap: 0.75rem;
-}
-.need > .nv-icon {
-  box-sizing: content-box;
-  padding: 0.5rem;
-  border-radius: 11px;
-  background: var(--nv-surface-sunken);
-  color: var(--nv-ink-2);
-}
-.need[data-tone="bad"] > .nv-icon {
-  background: var(--nv-danger-soft);
-  color: var(--nv-danger);
-}
-.need[data-tone="warn"] > .nv-icon {
-  background: var(--nv-warning-soft);
-  color: var(--nv-warning);
-}
-.need strong {
-  font-weight: 550;
-}
-.need div > span {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  color: var(--nv-ink-3);
-  font-size: var(--nv-text-sm);
-}
-@media (max-width: 639px) {
-  .need {
-    grid-template-rows: auto;
-    align-items: center;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
 }
 .ask-button {
   display: inline-flex;
@@ -414,16 +329,6 @@ a.brief__link:hover {
 .turn + .turn {
   margin-top: 1.75rem;
 }
-.turn__ask {
-  max-width: 85%;
-  justify-self: end;
-  margin: 0;
-  padding: 0.5rem 0.875rem;
-  border-radius: 16px 16px 4px;
-  background: var(--deep);
-  color: var(--on-deep);
-  overflow-wrap: anywhere;
-}
 .turn__answer {
   display: grid;
   min-width: 0;
@@ -502,7 +407,7 @@ button.answer-row:hover {
   text-decoration: none;
 }
 .answer-more:hover {
-  text-decoration: underline;
+  color: var(--nv-ink);
 }
 /* One line from the assistant on a working page. */
 .hint {
