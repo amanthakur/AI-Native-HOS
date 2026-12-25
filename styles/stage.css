@@ -33,7 +33,7 @@
     linear-gradient(180deg, #0c2136, var(--navy));
 }
 .stage::after {
-  background: radial-gradient(17rem 11rem at var(--sun) 50%, color-mix(in srgb, var(--lamp) 40%, transparent), transparent 70%);
+  background: radial-gradient(17rem 11rem at var(--sun) 50%, color-mix(in srgb, var(--lamp) 32%, transparent), transparent 70%);
 }
 .stage__in {
   width: min(100% - 2.5rem, 47rem);
