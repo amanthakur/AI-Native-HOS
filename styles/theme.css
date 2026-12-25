@@ -1,148 +1,149 @@
 /* Hospital OS on Neev, in the hospital's own colours. Only tokens change here.
 
    The eight brand colours and the job of each:
-   --navy   #102a43  Primary. The stage, main buttons, headings and text.
-   --teal   #087e8b  Secondary. Links, icons, the chosen thing, the first chart colour.
-   --mint   #20bfa9  Accent. Live and now: the day line, the assistant, focus on navy. 2.3:1 on white, so never text there.
-   --cool   #f4f8fb  The ground.   --nv-surface #ffffff  Cards.
-   --ok     #16a36a  --warn #e9a23b  --crit #d94b55  Status, for dots, gauges and fills.
+   --primary  #123b50  The stage, the badge, main buttons.
+   --accent   #0d9488  The mark, icons, the glow on the stage, the first chart colour, what is live. 3.7:1 on white, so for shapes, not small text.
+   --cool     #f5f8fa  The ground.   --nv-surface #ffffff  Cards and the side menu.
+   --nv-ink   #172b4d  Text.
+   --ok       #16a34a  --warn #d97706  --crit #dc2626  Status, for dots, gauges and fills.
 
-   Small text needs 4.5:1. Where a brand colour falls short, the text token is a darker step of the same hue. */
+   Small text needs 4.5:1. Where a brand colour falls short, the text token is a darker step of the same hue.
+   On dark grounds the accent is a lighter step, --accent-lit. */
 :root {
-  --navy: #102a43;
-  --teal: #087e8b;
-  --mint: #20bfa9;
-  --cool: #f4f8fb;
-  --ok: #16a36a;
-  --warn: #e9a23b;
-  --crit: #d94b55;
+  --primary: #123b50;
+  --accent: #0d9488;
+  --accent-lit: #2dd4bf;
+  --cool: #f5f8fa;
+  --ok: #16a34a;
+  --warn: #d97706;
+  --crit: #dc2626;
 
   --canvas: var(--cool);
   --card-radius: 18px;
-  --card-shadow: 0 0 0 1px rgb(16 42 67 / 0.06), 0 1px 2px rgb(16 42 67 / 0.04), 0 10px 28px -18px rgb(16 42 67 / 0.2);
-  --deep: var(--navy);
-  --deep-2: #0c5265; /* navy on its way to teal */
-  --on-deep: #f4f8fb; /* 13.7:1 on navy */
-  --on-deep-2: #b9cfe0; /* 9:1 on navy */
-  --beat: var(--mint); /* 6.3:1 on navy */
+  --card-shadow: 0 0 0 1px rgb(18 59 80 / 0.07), 0 1px 2px rgb(18 59 80 / 0.04), 0 10px 28px -18px rgb(18 59 80 / 0.22);
+  --deep: var(--primary);
+  --deep-2: #0f5560;
+  --on-deep: #f5f8fa;
+  --on-deep-2: #bcd0da;
+  --beat: var(--accent-lit); /* 6:1 on the primary colour */
 
-  --nv-ink: var(--navy); /* 14.6:1 on white */
-  --nv-ink-2: #486581; /* 5.7:1 on the ground */
-  --nv-ink-3: #55708a; /* 4.8:1 on the ground */
-  --nv-surface-2: #eef4f8;
-  --nv-surface-sunken: #f1f6fa;
-  --nv-surface-hover: #f1f6fa;
-  --nv-surface-pressed: #e0e9f0;
-  --nv-raised-hover: #f7fafc;
-  --nv-raised-pressed: #eef4f8;
-  --nv-overlay-hover: #eef4f8;
-  --nv-overlay-pressed: #e0e9f0;
-  --nv-line: #e1e9f0;
-  --nv-line-strong: #cbd8e3;
-  --nv-control-line: #7b93a8;
-  --nv-field-line: #b6c6d4;
-  --nv-hover: rgb(16 42 67 / 0.045);
-  --nv-selected: rgb(8 126 139 / 0.1);
-  --nv-scrim: rgb(16 42 67 / 0.45);
+  --nv-ink: #172b4d;
+  --nv-ink-2: #475a78;
+  --nv-ink-3: #566883;
+  --nv-surface-2: #edf2f5;
+  --nv-surface-sunken: #f0f5f7;
+  --nv-surface-hover: #f0f5f7;
+  --nv-surface-pressed: #dfe8ed;
+  --nv-raised-hover: #f7fafb;
+  --nv-raised-pressed: #edf2f5;
+  --nv-overlay-hover: #edf2f5;
+  --nv-overlay-pressed: #dfe8ed;
+  --nv-line: #e0e8ed;
+  --nv-line-strong: #c9d6de;
+  --nv-control-line: #788da0;
+  --nv-field-line: #b4c4ce;
+  --nv-hover: rgb(18 59 80 / 0.045);
+  --nv-selected: rgb(13 148 136 / 0.11);
+  --nv-scrim: rgb(12 42 58 / 0.48);
 
-  --nv-fill: var(--navy);
+  --nv-fill: var(--primary);
   --nv-fill-ink: #ffffff;
-  --nv-fill-hover: #1d4163;
-  --nv-accent: #07717d; /* teal for text: 5.8:1 on white, 5:1 on its own tint */
+  --nv-fill-hover: #1b5069;
+  --nv-accent: #0c6f67;
   --nv-accent-ink: #ffffff;
-  --nv-accent-soft: #e3f3f4;
-  --nv-primary: var(--teal);
+  --nv-accent-soft: #def4f1;
+  --nv-primary: #0f766e;
   --nv-on-primary: #ffffff;
-  --nv-primary-hover: #06656f;
-  --nv-primary-container: #d8f0ee;
-  --nv-on-primary-container: #0b4a56;
-  --nv-secondary: var(--navy);
-  --nv-secondary-hover: #1d4163;
-  --nv-secondary-container: #e0e9f0;
-  --nv-on-secondary-container: var(--navy);
+  --nv-primary-hover: #115e59;
+  --nv-primary-container: #d3f1ed;
+  --nv-on-primary-container: #134e4a;
+  --nv-secondary: var(--primary);
+  --nv-secondary-hover: #1b5069;
+  --nv-secondary-container: #dfe8ed;
+  --nv-on-secondary-container: var(--primary);
 
-  --nv-success: #0c7049;
-  --nv-success-soft: #e2f5ec;
-  --nv-warning: #8a5608;
-  --nv-warning-soft: #fcf1df;
-  --nv-danger: #b92f3a;
-  --nv-danger-soft: #fbe6e8;
-  --nv-info: #2b5f8f;
-  --nv-info-soft: #e5eff8;
+  --nv-success: #12703a;
+  --nv-success-soft: #e0f6e7;
+  --nv-warning: #97480a;
+  --nv-warning-soft: #fdf0dc;
+  --nv-danger: #b91c1c;
+  --nv-danger-soft: #fee6e6;
+  --nv-info: #1f5f86;
+  --nv-info-soft: #e4f0f6;
   --nv-rating: var(--warn);
 
-  --nv-bubble: var(--navy);
+  --nv-bubble: var(--primary);
   --nv-bubble-ink: #ffffff;
   --nv-radius-lg: 14px;
   --nv-radius-xl: 14px;
-  /* Charts start from teal. Neighbours stay apart for colour-blind readers. */
-  --nv-chart-1: var(--teal);
-  --nv-chart-2: #d08319;
+  /* Charts start from the accent. Neighbours stay apart for colour-blind readers. */
+  --nv-chart-1: var(--accent);
+  --nv-chart-2: var(--warn);
   --nv-chart-3: #3d6fb6;
   --nv-chart-4: var(--crit);
   --nv-chart-5: #7a5bb5;
-  --nv-chart-rest: #cbd8e3;
+  --nv-chart-rest: #c9d6de;
 }
 .dark {
-  --canvas: #0a1a2a;
-  --card-shadow: 0 0 0 1px rgb(185 207 224 / 0.09);
-  --deep-2: #0c4a5e;
-  --nv-bg: #0a1a2a;
-  --nv-surface: #102a43;
-  --nv-surface-raised: #153450;
-  --nv-surface-overlay: #153450;
-  --nv-surface-2: #183957;
-  --nv-surface-hover: #153450;
-  --nv-surface-pressed: #1f4566;
-  --nv-surface-sunken: #0c2136;
-  --nv-raised-hover: #1a3d5c;
-  --nv-raised-pressed: #1f4566;
-  --nv-overlay-hover: #1c4161;
-  --nv-overlay-pressed: #23496c;
-  --nv-ink: #f4f8fb;
-  --nv-ink-2: #b9cfe0;
-  --nv-ink-3: #97b0c5;
-  --nv-line: #1d3c58;
-  --nv-line-strong: #2e5273;
-  --nv-control-line: #7793ab;
-  --nv-field-line: #3d6384;
-  --nv-hover: rgb(185 207 224 / 0.08);
-  --nv-selected: rgb(32 191 169 / 0.16);
-  --nv-scrim: rgb(3 10 18 / 0.62);
-  --nv-seg-on: #2a5578;
-  --nv-glass: rgb(16 42 67 / 0.82);
-  --nv-fill: var(--mint);
-  --nv-fill-ink: #0a1a2a;
-  --nv-fill-hover: #4fd1be;
-  --nv-accent: #35cbb6;
-  --nv-accent-ink: #0a1a2a;
-  --nv-accent-soft: #113f50;
-  --nv-primary: var(--mint);
-  --nv-on-primary: #0a1a2a;
-  --nv-primary-hover: #4fd1be;
-  --nv-primary-container: #0c4a5e;
-  --nv-on-primary-container: #d8f5f0;
-  --nv-secondary: #b9cfe0;
-  --nv-on-secondary: #0a1a2a;
-  --nv-secondary-container: #1f4566;
-  --nv-on-secondary-container: #f4f8fb;
-  --nv-success: #4ecb97;
-  --nv-success-soft: #113f44;
-  --nv-warning: #f3bc6b;
-  --nv-warning-soft: #38373a;
-  --nv-danger: #f5959c;
-  --nv-danger-soft: #3b2a42;
-  --nv-info: #9cc4ea;
-  --nv-info-soft: #1a4064;
-  --nv-bubble: #0b6370;
-  --nv-chart-1: #1fa7ab;
-  --nv-chart-2: #e0962c;
+  --canvas: #081c28;
+  --card-shadow: 0 0 0 1px rgb(188 208 218 / 0.09);
+  --deep-2: #0f4c5c;
+  --nv-bg: #081c28;
+  --nv-surface: #0f3041;
+  --nv-surface-raised: #143a4e;
+  --nv-surface-overlay: #143a4e;
+  --nv-surface-2: #174156;
+  --nv-surface-hover: #143a4e;
+  --nv-surface-pressed: #1d4e66;
+  --nv-surface-sunken: #0b2635;
+  --nv-raised-hover: #194459;
+  --nv-raised-pressed: #1d4e66;
+  --nv-overlay-hover: #1b485e;
+  --nv-overlay-pressed: #22536b;
+  --nv-ink: #f5f8fa;
+  --nv-ink-2: #bcd0da;
+  --nv-ink-3: #9ab4c1;
+  --nv-line: #1b4356;
+  --nv-line-strong: #2c5a70;
+  --nv-control-line: #7896a5;
+  --nv-field-line: #3a6a81;
+  --nv-hover: rgb(188 208 218 / 0.08);
+  --nv-selected: rgb(45 212 191 / 0.15);
+  --nv-scrim: rgb(3 14 20 / 0.62);
+  --nv-seg-on: #285d75;
+  --nv-glass: rgb(15 48 65 / 0.82);
+  --nv-fill: var(--accent-lit);
+  --nv-fill-ink: #081c28;
+  --nv-fill-hover: #5eead4;
+  --nv-accent: #3edbc7;
+  --nv-accent-ink: #081c28;
+  --nv-accent-soft: #10484f;
+  --nv-primary: var(--accent-lit);
+  --nv-on-primary: #081c28;
+  --nv-primary-hover: #5eead4;
+  --nv-primary-container: #0f4c5c;
+  --nv-on-primary-container: #ccfbf1;
+  --nv-secondary: #bcd0da;
+  --nv-on-secondary: #081c28;
+  --nv-secondary-container: #1d4e66;
+  --nv-on-secondary-container: #f5f8fa;
+  --nv-success: #5fd98a;
+  --nv-success-soft: #12463f;
+  --nv-warning: #fbbf57;
+  --nv-warning-soft: #3b3a30;
+  --nv-danger: #fca5a5;
+  --nv-danger-soft: #432f39;
+  --nv-info: #93c9e6;
+  --nv-info-soft: #174b63;
+  --nv-bubble: #0f666a;
+  --nv-chart-1: #14a89b;
+  --nv-chart-2: #d07f1a;
   --nv-chart-3: #6b9be0;
-  --nv-chart-4: #e56c75;
+  --nv-chart-4: #ef6a6a;
   --nv-chart-5: #a78be0;
-  --nv-chart-rest: #2e5273;
+  --nv-chart-rest: #2c5a70;
 }
-/* The sidebar is a white sheet lying on the ground, like the cards. Navy is left for the stage, so there is one dark thing on a page. */
+/* The sidebar is a white sheet lying on the ground, like the cards. The primary colour is left for the stage, so there is one dark thing on a page. */
 .nv-shell .nv-sidebar,
 .nv-sidebar-drawer {
   --nv-side-bg: var(--nv-surface);

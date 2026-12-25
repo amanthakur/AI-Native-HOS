@@ -71,14 +71,15 @@ The picture at the top right opens a menu, and its first line opens **My Profile
 
 | Colour | Role |
 | --- | --- |
-| `#102A43` Deep Navy | The stage, the profile badge, main buttons, your messages, text |
-| `#087E8B` Teal | Links, icons, the first chart colour, the glow on the stage |
-| `#20BFA9` Mint | Live and now: the day line, the assistant, the page you are on, main buttons in dark mode |
-| `#F4F8FB` Cool White, `#FFFFFF` White | The ground, and the cards on it |
-| `#16A36A`, `#E9A23B`, `#D94B55` | Success, warning, critical: dots, gauges and icon tiles, always beside a word |
+| `#123B50` Primary | The stage, the profile badge, main buttons, your messages |
+| `#0D9488` Accent | The logo, icons, the first chart colour, what is live, the glow on the stage |
+| `#F5F8FA` Background | The ground of every page |
+| `#FFFFFF` Surface | Cards and the side menu |
+| `#172B4D` Text | Headings and text |
+| `#16A34A` Success, `#D97706` Warning, `#DC2626` Error | Status dots, gauges and icons, always with a word beside them |
 
 All of it is in `styles/theme.css`. Small text in teal, green, amber or red uses a darker step of the same colour, because the brand
-colours alone are below 4.5:1 on white. Dark mode is built from the same navy.
+colours alone are below 4.5:1 on white. Dark mode is built from the primary colour, with a lighter step of the accent (`#2DD4BF`).
 
 The chat is made of Neev's components: `ChatThread`, `AskComposer`, `AgentSteps`, `ApprovalCard`, `PromptSuggestions`, `StatCard`,
 `BarList`, `WorkIndicator` and `DocumentCanvas` for the record beside it.

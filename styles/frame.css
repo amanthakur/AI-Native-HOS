@@ -16,7 +16,7 @@
   background: var(--nv-selected);
   --nv-link-ink: var(--nv-accent);
   color: var(--nv-accent);
-  font-weight: 600;
+  font-weight: 500;
 }
 .nv-sidebar .nv-sidebar__item[aria-current="page"] > .nv-icon {
   color: var(--nv-accent);
@@ -237,7 +237,7 @@ a.agents-work:hover {
   padding: 0.875rem 1rem;
   border-radius: 14px;
   background: var(--beat);
-  color: var(--navy);
+  color: var(--primary);
 }
 .scene__done > .nv-icon {
   width: 1.5rem;

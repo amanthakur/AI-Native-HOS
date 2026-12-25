@@ -5,20 +5,20 @@
   padding: 0 0.75rem 3rem;
 }
 .stage {
-  --lamp: var(--mint);
-  --glow: var(--teal);
+  --lamp: var(--accent-lit);
+  --glow: var(--accent);
   position: relative;
   isolation: isolate;
   display: grid;
   overflow: clip;
   padding: clamp(1.75rem, 5vh, 3.25rem) 0 clamp(1.5rem, 3.5vh, 2.25rem);
   border-radius: 28px;
-  background: var(--navy);
+  background: var(--primary);
   color: var(--on-deep);
 }
 .stage[data-light="morning"] { --lamp: var(--warn); }
-.stage[data-light="evening"] { --lamp: var(--crit); --glow: #1f5f86; }
-.stage[data-light="night"] { --lamp: var(--teal); --glow: #1d4f7c; }
+.stage[data-light="evening"] { --lamp: var(--crit); --glow: #1f6480; }
+.stage[data-light="night"] { --lamp: var(--accent); --glow: #1b5573; }
 .stage::before,
 .stage::after {
   position: absolute;
@@ -28,12 +28,12 @@
 }
 .stage::before {
   background:
-    radial-gradient(42rem 26rem at var(--sun) 46%, color-mix(in srgb, var(--glow) 88%, transparent), transparent 72%),
-    radial-gradient(60rem 30rem at 8% 110%, #0c4a5e, transparent 70%),
-    linear-gradient(180deg, #0c2136, var(--navy));
+    radial-gradient(42rem 26rem at var(--sun) 46%, color-mix(in srgb, var(--glow) 70%, transparent), transparent 72%),
+    radial-gradient(60rem 30rem at 8% 110%, #0f4c5c, transparent 70%),
+    linear-gradient(180deg, #0c2a3a, var(--primary));
 }
 .stage::after {
-  background: radial-gradient(17rem 11rem at var(--sun) 50%, color-mix(in srgb, var(--lamp) 32%, transparent), transparent 70%);
+  background: radial-gradient(17rem 11rem at var(--sun) 50%, color-mix(in srgb, var(--lamp) 23%, transparent), transparent 70%);
 }
 .stage__in {
   width: min(100% - 2.5rem, 47rem);
@@ -54,7 +54,7 @@
 .stage__link,
 .brief__link {
   border-radius: 0.25em;
-  color: #5fe0cd; /* mint, lifted: 9:1 on navy, 3:1 where the light is brightest */
+  color: #5eead4; /* the accent, lifted to read on the dark stage */
   transition: background var(--nv-dur-fast), box-shadow var(--nv-dur-fast), color var(--nv-dur-fast);
 }
 :is(a.stage__link, a.brief__link)::after {
@@ -67,7 +67,7 @@
 :is(a.stage__link, a.brief__link):hover {
   background: var(--beat);
   box-shadow: 0 0 0 0.12em var(--beat);
-  color: var(--navy);
+  color: var(--primary);
 }
 .stage :focus-visible {
   outline-color: var(--beat);
@@ -143,8 +143,8 @@
   margin-top: -0.375rem;
   padding: 0 0.375rem;
   border-radius: 999px;
-  background: #0b5a68;
-  box-shadow: 0 0 0 3px var(--navy);
+  background: #115e59;
+  box-shadow: 0 0 0 3px var(--primary);
   color: var(--on-deep);
   font-size: var(--nv-text-sm);
   font-variant-numeric: tabular-nums;
@@ -154,7 +154,7 @@
 }
 .day__beats button[aria-pressed="true"] b {
   background: var(--beat);
-  color: var(--navy);
+  color: var(--primary);
 }
 .day__beats small {
   position: absolute;
@@ -190,7 +190,7 @@
   font-weight: 600;
 }
 .day__peek p span {
-  color: #eaf4f8;
+  color: #eef6f7;
   font-size: var(--nv-text-sm);
 }
 .day__who {
@@ -217,7 +217,7 @@
 }
 .day__who small {
   display: block;
-  color: #eaf4f8;
+  color: #eef6f7;
   font-size: var(--nv-text-xs);
   font-weight: 400;
 }
@@ -227,7 +227,7 @@
   gap: 0.875rem;
 }
 .stage .nv-ask__box {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--on-deep) 14%, transparent), 0 24px 60px -20px rgb(4 14 25 / 0.75);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--on-deep) 14%, transparent), 0 24px 60px -20px rgb(4 20 29 / 0.75);
 }
 .stage .nv-ask__box:focus-within {
   box-shadow: 0 0 0 2px var(--beat), 0 24px 70px -18px color-mix(in srgb, var(--beat) 38%, transparent);
@@ -243,10 +243,10 @@
   border-color: transparent;
   background: color-mix(in srgb, var(--on-deep) 11%, transparent);
 }
-/* One mint button on the stage: send. */
+/* One bright button on the stage: send. */
 .stage .nv-ask__send:not(:disabled) {
-  background: var(--mint);
-  color: var(--navy);
+  background: var(--accent-lit);
+  color: var(--primary);
 }
 /* What it understood, floating over the box so the box never moves. */
 .composer {
@@ -267,7 +267,7 @@
   padding: 0.5rem 0.75rem 0.5rem 0.5rem;
   border-radius: 18px;
   background: var(--nv-surface);
-  box-shadow: 0 0 0 1px var(--nv-line), 0 18px 44px -18px rgb(16 42 67 / 0.45);
+  box-shadow: 0 0 0 1px var(--nv-line), 0 18px 44px -18px rgb(18 59 80 / 0.45);
   color: var(--nv-ink);
   text-align: start;
 }
@@ -363,7 +363,7 @@
   transition: transform var(--nv-dur-fast) var(--nv-ease), box-shadow var(--nv-dur-fast);
 }
 .ready button:hover {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--nv-accent) 45%, transparent), 0 18px 40px -22px rgb(16 42 67 / 0.4);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--nv-accent) 45%, transparent), 0 18px 40px -22px rgb(18 59 80 / 0.4);
   transform: translateY(-2px);
 }
 .ready__icon {
@@ -377,7 +377,7 @@
   color: var(--nv-ink-2);
 }
 [data-tone="bad"] > .ready__icon { background: var(--crit); color: #ffffff; }
-[data-tone="warn"] > .ready__icon { background: var(--warn); color: var(--navy); }
+[data-tone="warn"] > .ready__icon { background: var(--warn); color: #ffffff; }
 .ready strong {
   font-weight: 600;
   text-wrap: balance;
@@ -405,11 +405,11 @@
   overflow: clip;
   padding: 0 0.625rem 0 0.875rem;
   border-radius: 20px;
-  background: radial-gradient(28rem 7rem at 78% 0%, #0b6370, transparent), var(--navy);
+  background: radial-gradient(28rem 7rem at 78% 0%, #115e63, transparent), var(--primary);
   color: var(--on-deep);
 }
 .ask__head .mark rect {
-  fill: color-mix(in srgb, var(--beat) 22%, var(--navy));
+  fill: color-mix(in srgb, var(--beat) 22%, var(--primary));
 }
 .ask__head .nv-button {
   border-color: transparent;
@@ -509,7 +509,7 @@
   align-items: center;
   padding: 1rem;
   border-radius: 18px;
-  background: radial-gradient(18rem 9rem at 100% 0%, #0b6370, transparent), var(--navy);
+  background: radial-gradient(18rem 9rem at 100% 0%, #115e63, transparent), var(--primary);
   color: var(--on-deep);
   gap: 0.75rem 0.875rem;
   grid-template-columns: auto minmax(0, 1fr);
@@ -538,8 +538,8 @@
   grid-column: 1 / -1;
 }
 .life p[data-on] {
-  background: #fbe6e8;
-  color: #8e1f2a;
+  background: #fee2e2;
+  color: #991b1b;
 }
 .life p .nv-icon {
   flex: none;

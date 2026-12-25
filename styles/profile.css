@@ -32,7 +32,7 @@
   height: 3.25rem;
   margin: -1rem 0 -2.375rem;
   border-radius: 0 0 5px 5px;
-  background: linear-gradient(90deg, #06656f, var(--teal) 30% 70%, #06656f);
+  background: linear-gradient(90deg, #0f766e, var(--accent) 30% 70%, #0f766e);
 }
 .badge__card {
   position: relative;
@@ -45,9 +45,9 @@
   padding: 1rem 1.375rem 1.125rem;
   border-radius: 26px;
   background:
-    radial-gradient(18rem 13rem at 50% 32%, color-mix(in srgb, var(--teal) 80%, transparent), transparent 74%),
-    linear-gradient(180deg, #0c2136, var(--navy));
-  box-shadow: 0 24px 44px -26px rgb(16 42 67 / 0.65);
+    radial-gradient(18rem 13rem at 50% 32%, color-mix(in srgb, var(--accent) 80%, transparent), transparent 74%),
+    linear-gradient(180deg, #0c2a3a, var(--primary));
+  box-shadow: 0 24px 44px -26px rgb(18 59 80 / 0.65);
   color: var(--on-deep);
   text-align: center;
 }
@@ -75,7 +75,7 @@
   position: relative;
   margin: 1.25rem 0 1rem;
   border-radius: 50%;
-  box-shadow: 0 0 0 4px rgb(244 248 251 / 0.16);
+  box-shadow: 0 0 0 4px rgb(245 248 250 / 0.16);
 }
 .badge__photo .nv-avatar {
   --size: 7rem;
@@ -88,18 +88,18 @@
   width: 2.75rem;
   height: 2.75rem;
   place-items: center;
-  border: 3px solid #0e4458;
+  border: 3px solid #0f4a58;
   border-radius: 50%;
   background: var(--on-deep);
-  color: var(--navy);
+  color: var(--primary);
   cursor: pointer;
   transition: background var(--nv-dur-fast);
 }
 .badge__photo button:hover {
-  background: var(--mint);
+  background: var(--accent-lit);
 }
 .badge__photo button:focus-visible {
-  outline: 3px solid var(--mint);
+  outline: 3px solid var(--accent-lit);
   outline-offset: 2px;
 }
 .badge h1 {
@@ -108,14 +108,14 @@
   text-wrap: balance;
 }
 .badge__role {
-  color: #5fe0cd;
+  color: #5eead4;
 }
 .badge__beat {
   width: calc(100% + 2.75rem);
   height: 2.5rem;
   margin: 0.625rem 0;
   fill: none;
-  stroke: var(--mint);
+  stroke: var(--accent-lit);
   stroke-linejoin: round;
   stroke-width: 2;
 }

@@ -14,7 +14,7 @@
   stroke-width: 2;
 }
 .dark .mark rect {
-  fill: #0c4a5e;
+  fill: #0f4c5c;
 }
 @media (prefers-reduced-motion: no-preference) {
   .mark[data-busy] path {
@@ -93,7 +93,7 @@ button.chip:active {
 .brief__actions .nv-button:last-child,
 .brief__actions button:last-child {
   background: var(--on-deep);
-  color: var(--navy);
+  color: var(--primary);
 }
 .brief__ask {
   display: grid;
@@ -215,7 +215,7 @@ button.chip:active {
   flex-direction: column;
   border-radius: 22px;
   background: var(--nv-surface);
-  box-shadow: var(--card-shadow), 0 24px 60px -32px rgb(16 42 67 / 0.4);
+  box-shadow: var(--card-shadow), 0 24px 60px -32px rgb(18 59 80 / 0.4);
 }
 @media (prefers-reduced-motion: no-preference) {
   .dock:not(.dock--sheet) {
