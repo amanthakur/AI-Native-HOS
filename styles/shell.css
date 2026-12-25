@@ -285,3 +285,10 @@ main .page {
     padding-inline: 0.5rem;
   }
 }
+/* Messages with an Undo sit under the top bar and above everything on the page. */
+.nv-toaster {
+  z-index: calc(var(--nv-z-sticky) + 1);
+}
+.nv-toaster[data-position^="top"] {
+  top: 4.25rem;
+}

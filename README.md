@@ -40,6 +40,21 @@ reloading clears them, because they can name patients.
 
 It follows rules in `lib/assistant`. **No AI model is connected.** [Connecting an API](docs/API.md) says how to add one.
 
+## The inbox
+
+**Conversations** answers one question first: who is waiting for a person?
+
+- **Three lists.** "Needs you", "With AI" and "Done". A possible emergency comes first, then the longest wait. A closing
+  "ok thanks" does not count as waiting.
+- **One line on top of each chat** says what it is about and who wrote last, with the one likely next step.
+- **A suggested reply** to send, edit or hide. Nothing goes out until a person presses Send.
+- **Type `/`** for ready answers such as hours and address. "Team note" writes something only the staff can see.
+- **Writing in a chat the AI has takes it over.** "Mark as done" opens the next person waiting, with Undo.
+
+The lists, summaries and suggested replies follow written rules in `lib/assistant/inbox.ts` and the page itself.
+
+![The inbox](docs/assets/inbox.jpg)
+
 ## Colour and components
 
 | Colour | Role |
@@ -110,7 +125,7 @@ The build is plain static files, so any host works.
    pain": it gives the emergency numbers, gives no advice and calls the front desk.
 3. **Doctor.** The patient who checked in has a "Write note" button. Add a medicine and a follow-up date. Saving it completes
    the visit.
-4. **Patient.** Book a skin visit, then send the hospital a message. It lands in the receptionist's inbox.
+4. **Patient.** Book a skin visit, then send the hospital a message. It lands in the receptionist's inbox, under **With AI** or **Needs you**.
 5. **Accountant.** Open an invoice and request a refund. There is no approve button.
 6. **Hospital Owner.** Approve the refund under Billing. Under Settings, Roles and permissions, make a custom role. Add a user
    with it. Switch to Nirvaah Clinic from the top bar: other patients, other doctors.
