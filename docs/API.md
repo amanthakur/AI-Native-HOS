@@ -71,7 +71,7 @@ The demo decides these in the browser. A real server has to decide them again, b
   What it says is in `lib/ai/phrases.ts`.
   Keep the emergency and medical-advice checks in code, ahead of the model. Keep the model key on the server.
 - **Assistant.** `answer` in `lib/assistant/answer.ts` returns a `Reply`: text, what was read, and blocks such as rows, slots
-  or a proposal. Let a model choose among those intents as tools, on the server, with the person's own permissions. Keep three
+  or a proposal, and a record to open beside the chat. What it can do is listed in `lib/assistant/skills.ts`. Let a model choose among those intents as tools, on the server, with the person's own permissions. Keep three
   limits in code: record limits, a yes from the person before any change, and the emergency and medical-advice checks.
 - **WhatsApp.** Receive messages at `/webhooks/whatsapp` and check their signature. Push new messages to the inbox over
   a WebSocket or server-sent events, and write them with `useDb.setState`.

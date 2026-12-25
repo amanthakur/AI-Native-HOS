@@ -7,7 +7,7 @@ import { currentRoute } from "@/components/layout/crumbs";
 import { useAsk, useAssistantContext } from "@/hooks/use-assistant";
 import { insight } from "@/lib/assistant/briefing";
 import { useAssistant } from "@/store/assistant";
-import { AssistantMark } from "./panel";
+import { AssistantMark } from "./mark";
 
 const closed = new Set<string>();
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ActivityFeed, BarChart, Button, Checkbox, EmptyState, LineChart, RelativeTime, SectionMessage, SegmentedControl, Table, toast } from "neev";
+import { ActivityFeed, BarChart, Button, Checkbox, EmptyState, LineChart, RelativeTime, SegmentedControl, Table } from "neev";
 import { Home } from "@/components/home/home";
 import { useCan, useGo } from "@/hooks/use-session";
 import { GoTo } from "@/components/ui/go-to";
@@ -16,10 +16,10 @@ import { before, sum, useDays, within, type DayTotals, type Range } from "@/hook
 import { api } from "@/lib/api";
 import { dayState, freeSlots } from "@/lib/scheduling";
 import { addDays, daysBetween, toISO, today } from "@/lib/utils/dates";
-import { fmtDate, fmtDay, fmtWeekday, inr, num, pct } from "@/lib/utils/format";
-import { resetDemo, useDb } from "@/store/db";
+import { fmtDay, fmtWeekday, inr, num, pct } from "@/lib/utils/format";
 import { useUi } from "@/store/ui";
 import { DayBoard } from "./day-board";
+import { OldDemoNotice } from "./old-demo-notice";
 
 const PERIOD_LABEL = { today: "today", week: "this week", month: "this month", custom: "in this range" };
 const COMPARE = { week: "the days before", month: "the days before", custom: "the days before" };
@@ -107,17 +107,6 @@ function FirstSteps({ name }: { name: string }) {
         {steps.map((s, i) => <li key={s.title}><span className="num w-6 text-ink-3">{i + 1}</span><span className="grid flex-1"><strong className="font-medium">{s.title}</strong><small className="quiet">{s.detail}</small></span>{s.done ? <StatusBadge status="Done" /> : <GoTo screen={s.screen} params={s.params}>Open</GoTo>}</li>)}
       </ol>
     </Page>
-  );
-}
-
-/** Dates in the demo are placed around the day it was made. After midnight, offer fresh ones. */
-export function OldDemoNotice() {
-  const madeOn = useDb((s) => s.seededOn);
-  if (madeOn >= today()) return null;
-  return (
-    <SectionMessage tone="info" title={`This demo was set up on ${fmtDate(madeOn)}`} actions={[{ label: "Reset to today", onClick: () => { resetDemo(); toast.success("Demo reset to today"); } }]}>
-      Its bookings are placed around that day. Resetting brings them up to date and removes the records you added.
-    </SectionMessage>
   );
 }
 

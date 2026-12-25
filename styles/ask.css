@@ -1,0 +1,632 @@
+/* The Ask page: the first page of every role. */
+.app[data-ask] .nv-shell__main {
+  overflow: clip;
+}
+/* Before the first message. The day runs across the page as one heartbeat. */
+.start {
+  position: relative;
+  display: grid;
+  min-height: calc(100dvh - 4rem);
+  box-sizing: border-box;
+  align-content: start;
+  padding: clamp(1rem, 5vh, 3.5rem) 0 4rem;
+}
+.start__in {
+  display: grid;
+  width: min(100% - 2rem, 46rem);
+  margin: 0 auto;
+  gap: 1.25rem;
+}
+.start h1 {
+  margin: 0;
+  color: var(--nv-ink-2);
+  font: 500 1.0625rem/1.5rem var(--nv-font-sans);
+}
+.start__lead {
+  margin: -0.875rem 0 0.5rem;
+  font: 500 clamp(1.625rem, 1.1rem + 1.9vw, 2.5rem) / 1.18 var(--nv-font-sans);
+  letter-spacing: -0.035em;
+  text-wrap: pretty;
+}
+.start__link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--nv-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+a.start__link:hover {
+  color: var(--nv-accent);
+}
+.start .chip {
+  min-height: 2.25rem;
+}
+.dayline {
+  position: relative;
+  margin: 0 0 clamp(1.5rem, 4vh, 2.75rem);
+}
+.dayline svg {
+  display: block;
+  width: 100%;
+  height: clamp(4.5rem, 14vh, 7.5rem);
+  overflow: visible;
+}
+.dayline path {
+  fill: none;
+  stroke: var(--nv-accent);
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+.dayline path[data-part="past"] {
+  clip-path: polygon(0 -50px, var(--gone) -50px, var(--gone) 200px, 0 200px);
+}
+.dayline path[data-part="next"] {
+  stroke: var(--nv-line-strong);
+}
+.dayline__plot > i {
+  position: absolute;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin: -0.375rem;
+  border-radius: 50%;
+  background: var(--nv-accent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--nv-accent) 18%, transparent);
+}
+.dayline__plot {
+  position: relative;
+}
+.dayline ol {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dayline li {
+  position: relative;
+  min-width: 0;
+  height: 1.25rem;
+  flex: 1;
+}
+.dayline small {
+  position: absolute;
+  left: 50%;
+  color: var(--nv-ink-3);
+  font-size: var(--nv-text-xs);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.dayline figcaption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dayline path[data-part="past"] {
+    animation: draw 1.4s var(--nv-ease) both;
+  }
+  .dayline__plot > i {
+    animation: appear 300ms 1.2s both;
+  }
+  .start__in > * {
+    animation: arrive 420ms var(--nv-ease) both;
+  }
+  .start__in > :nth-child(3) { animation-delay: 60ms; }
+  .start__in > :nth-child(n + 4) { animation-delay: 120ms; }
+}
+@keyframes draw {
+  from { clip-path: polygon(0 -50px, 0 -50px, 0 200px, 0 200px); }
+}
+@keyframes appear {
+  from { opacity: 0; }
+}
+.waits {
+  margin-top: 1rem;
+}
+.waits h2 {
+  margin: 0 0 0.5rem;
+  color: var(--nv-ink-2);
+  font: 500 var(--nv-text-sm) / 1.25rem var(--nv-font-sans);
+}
+.waits ul {
+  margin: 0;
+  padding: 0.375rem;
+  border-radius: var(--card-radius);
+  background: var(--nv-surface);
+  box-shadow: var(--card-shadow);
+  list-style: none;
+}
+.waits button {
+  display: flex;
+  width: 100%;
+  min-height: 3.5rem;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--nv-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.waits button:hover {
+  background: var(--nv-surface-sunken);
+}
+.waits button > .nv-icon {
+  flex: none;
+  color: var(--nv-ink-3);
+}
+.waits button[data-tone="bad"] > .nv-icon:first-child {
+  color: var(--nv-danger);
+}
+.waits button[data-tone="warn"] > .nv-icon:first-child {
+  color: var(--nv-warning);
+}
+.waits button > span {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+.waits strong {
+  font-weight: 550;
+}
+.waits small {
+  overflow: hidden;
+  color: var(--nv-ink-3);
+  font-size: var(--nv-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.waits em {
+  flex: none;
+  color: var(--nv-accent);
+  font-size: var(--nv-text-sm);
+  font-style: normal;
+  font-weight: 500;
+}
+/* The message box. */
+.composer {
+  display: grid;
+  gap: 0.5rem;
+}
+.composer .nv-composer__disclaimer {
+  text-align: center;
+}
+.composer[data-start] .nv-ask__field > textarea {
+  min-height: 3.25rem;
+}
+.composer__about {
+  display: inline-flex;
+  max-width: 100%;
+  box-sizing: border-box;
+  align-items: center;
+  justify-self: start;
+  gap: 0.375rem;
+  padding: 0 0.25rem 0 0.625rem;
+  border-radius: 999px;
+  background: var(--nv-accent-soft);
+  color: var(--nv-ink);
+  font-size: var(--nv-text-sm);
+}
+.composer__about span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.composer__about strong {
+  font-weight: 550;
+}
+.composer__about button {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.composer__about button:hover {
+  background: color-mix(in srgb, var(--nv-accent) 16%, transparent);
+}
+.composer__about .nv-icon {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: none;
+}
+/* The conversation, and what it is about. */
+.ask {
+  display: grid;
+  height: calc(100dvh - 4rem);
+  box-sizing: border-box;
+  padding: 0 0.75rem 0.75rem;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ask[data-split] {
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 25.5rem);
+}
+.ask__chat,
+.ask__view {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+.ask__head {
+  display: flex;
+  width: min(100%, 48rem);
+  min-height: 3rem;
+  box-sizing: border-box;
+  align-items: center;
+  align-self: center;
+  gap: 0.625rem;
+  padding: 0 0.5rem;
+}
+.ask__head h1 {
+  overflow: hidden;
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  font: var(--nv-font-heading-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ask__chat .thread-log {
+  padding: 1rem max(0.5rem, calc((100% - 46rem) / 2)) 2rem;
+}
+.ask__foot {
+  width: min(100%, 47rem);
+  box-sizing: border-box;
+  align-self: center;
+  padding: 0.25rem 0.5rem 0;
+}
+.ask__view {
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--nv-surface);
+  box-shadow: var(--card-shadow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ask__view {
+    animation: dock var(--nv-dur) var(--nv-ease) both;
+  }
+}
+.ask__view > header {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem 0 1.25rem;
+}
+.ask__view h2 {
+  overflow: hidden;
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  font: var(--nv-font-heading-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ask__scroll {
+  overflow: auto;
+  flex: 1;
+  padding: 0.25rem 1.25rem 1.5rem;
+}
+.ask .turn__answer {
+  font-size: var(--nv-text-base);
+}
+.ask .answer-card {
+  background: var(--nv-surface);
+  box-shadow: var(--card-shadow);
+}
+.ask button.answer-row:hover {
+  background: var(--nv-surface-sunken);
+}
+.turn__name {
+  display: inline-block;
+  margin-left: 0.375rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--on-deep) 18%, transparent);
+}
+.view-button {
+  display: inline-flex;
+  min-height: 2.5rem;
+  max-width: 100%;
+  align-items: center;
+  justify-self: start;
+  gap: 0.625rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 12px;
+  background: var(--nv-surface);
+  box-shadow: var(--card-shadow);
+  color: var(--nv-ink);
+  font: 500 var(--nv-text-sm) / 1.25rem var(--nv-font-sans);
+  cursor: pointer;
+}
+.view-button:hover {
+  background: var(--nv-surface-hover);
+}
+.view-button > .nv-icon {
+  flex: none;
+  color: var(--nv-accent);
+}
+.view-button > .nv-icon:last-child {
+  color: var(--nv-ink-3);
+}
+.draft-done {
+  white-space: pre-wrap;
+}
+/* A record beside the chat. */
+.sheet-view {
+  display: grid;
+  gap: 1.25rem;
+}
+.sheet-view section {
+  display: grid;
+  gap: 0.375rem;
+}
+.sheet-view h3 {
+  margin: 0;
+  color: var(--nv-ink-2);
+  font: 500 var(--nv-text-sm) / 1.25rem var(--nv-font-sans);
+}
+.sheet-view__who {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+.sheet-view__who > div {
+  display: grid;
+}
+.sheet-view__who strong {
+  font: var(--nv-font-heading-sm);
+  letter-spacing: -0.02em;
+}
+.sheet-view__who span {
+  color: var(--nv-ink-2);
+}
+.allergy {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: 12px;
+  background: var(--nv-surface-sunken);
+  color: var(--nv-ink-2);
+}
+.allergy[data-on] {
+  background: var(--nv-danger-soft);
+  color: var(--nv-ink);
+}
+.allergy[data-on] .nv-icon {
+  color: var(--nv-danger);
+}
+.allergy .nv-icon {
+  flex: none;
+}
+.sheet-view__do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.sheet-view__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sheet-view__rows li + li {
+  border-top: 1px solid var(--nv-line);
+}
+.sheet-view__rows li > :is(button, div) {
+  display: flex;
+  width: 100%;
+  min-height: 3rem;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.375rem 0;
+  border: 0;
+  background: none;
+  color: var(--nv-ink);
+  font: inherit;
+  text-align: start;
+}
+.sheet-view__rows button {
+  cursor: pointer;
+}
+.sheet-view__rows button:hover > span:first-child {
+  color: var(--nv-accent);
+}
+.sheet-view__rows span:first-child > small {
+  display: block;
+  color: var(--nv-ink-2);
+  font-size: var(--nv-text-sm);
+}
+.readings {
+  display: grid;
+  margin: 0;
+  gap: 0.5rem;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+}
+.readings > div {
+  padding: 0.625rem 0.75rem;
+  border-radius: 12px;
+  background: var(--nv-surface-sunken);
+}
+.readings dt {
+  color: var(--nv-ink-2);
+  font-size: var(--nv-text-xs);
+}
+.readings dd {
+  margin: 0;
+  font-size: var(--nv-text-lg);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.sheet-view__all {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--nv-accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+.sheet-view__all:hover {
+  text-decoration: underline;
+}
+.day-view__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.day-view__nav strong {
+  font-weight: 550;
+}
+.day-view {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: 0.25rem;
+  list-style: none;
+}
+.day-view li > :is(button, div) {
+  display: flex;
+  width: 100%;
+  min-height: 2.25rem;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--nv-ink-2);
+  font: inherit;
+  text-align: start;
+}
+.day-view button {
+  cursor: pointer;
+}
+.day-view time {
+  width: 4.5rem;
+  flex: none;
+  color: var(--nv-ink-2);
+  font-size: var(--nv-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.day-view span {
+  flex: 1;
+}
+.day-view small {
+  display: block;
+  font-size: var(--nv-text-sm);
+}
+.day-view li[data-state="booked"] > :is(button, div) {
+  background: var(--nv-accent-soft);
+  color: var(--nv-ink);
+  font-weight: 500;
+}
+.day-view small {
+  font-weight: 400;
+}
+.day-view button:hover {
+  box-shadow: inset 0 0 0 1px var(--nv-accent);
+}
+.paper {
+  padding: 0.25rem 0;
+}
+.paper h1 {
+  margin-top: 0;
+}
+.nv-sidebar .recent {
+  font-weight: 400;
+}
+.patient-brief__do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+@media (max-width: 767px) {
+  /* Above the tab bar. */
+  .ask {
+    height: calc(100dvh - 4rem - 3.75rem - env(safe-area-inset-bottom));
+    padding: 0 0.5rem 0.25rem;
+  }
+  .start {
+    padding-bottom: 7rem;
+  }
+  .start .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    scrollbar-width: none;
+  }
+  .start .chip {
+    flex: none;
+    min-height: 2.75rem;
+  }
+  .waits em {
+    display: none;
+  }
+  .waits small {
+    white-space: normal;
+  }
+  .ask__head > .nv-button:not([data-size="icon-sm"]) {
+    flex: none;
+  }
+  .composer__about button {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .view-button {
+    min-height: 2.75rem;
+  }
+}
+@media print {
+  .ask__chat {
+    display: none;
+  }
+}
+.turn__answer ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: 0.375rem;
+  list-style: none;
+}
+.paper ul {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+.ask .nv-approval {
+  padding: 1.25rem;
+  border-radius: var(--card-radius);
+}
+.ask .nv-approval h3 {
+  font: var(--nv-font-heading-xs);
+  letter-spacing: -0.01em;
+}
+.ask .nv-approval__facts > div {
+  padding-block: 0.5rem;
+}
+.ask .nv-approval p {
+  margin: 0;
+}
+.ask__foot .nv-ask__box {
+  min-height: 6.25rem;
+  row-gap: 0.25rem;
+}

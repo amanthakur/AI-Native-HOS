@@ -7,20 +7,29 @@ repetitive work and ask a person when they should.
 It runs entirely on demo data in the browser. There is no backend, no AI model, no WhatsApp connection and no payment
 gateway yet. Every patient, doctor and number is made up.
 
-![The owner's dashboard: key figures for today and a board of each doctor's slots](docs/assets/dashboard.jpg)
+![A doctor asking about a patient, with the record open beside the chat](docs/assets/assistant.jpg)
 
-## Built around an assistant
+## Work starts in a chat
 
-Every role starts from a briefing: what is going on in one sentence, the day as beats, and the few decisions that wait
-for that person. Below it are the figures. The assistant is on every page (**Ask**, or Ctrl/⌘ J, or type a question into search).
+Every role lands on **Ask**: the day in one sentence, drawn as a heartbeat, one place to write and what is waiting. The pages and
+dashboards are still in the sidebar for people who want to look around.
 
-- **It prepares, you approve.** "Book Ananya Kulkarni with Dr Sharma on Monday at 11" finds the slot and shows the facts. Nothing is
-  saved until you press the button, and most actions can be undone.
-- **It keeps to your role.** It reads the same limited records as the pages. A receptionist who asks about revenue is told no.
-- **It shows its work.** Each answer says what was read and links to the records.
-- **It gives no medical advice.** Signs of an emergency get 112 and 108, and nothing else.
+- **Ask about a patient, then keep going.** "Prepare me for my next patient", then "Is she allergic to anything?", "Show her
+  vitals". The chat remembers who it is about and shows the name above the message box. Type `@` to pick someone.
+- **The record opens beside the chat** and stays live: save a note or a reading in the chat and it changes there.
+- **Say what to do.** Doctors write notes, plan follow-ups and take leave. Nurses record vitals ("120/80 pulse 72 temp 36.8 oxygen
+  98"). The front desk books, moves and replies. The pharmacy sells and receives orders. Accounts record payments. Patients
+  book, move visits and write to the front desk. Anyone can ask for a report.
+- **It prepares, you approve.** Notes and replies can be edited first. Nothing is saved until you press the button, and many
+  actions can be undone.
+- **It keeps to your role.** It reads the same limited records as the pages. A receptionist who asks about allergies is told no.
+- **It never guesses a name.** If it can't find someone, it says so, and does not use the last patient instead.
+- **It gives no medical advice.** Asked if a medicine is safe, it declines and shows what the record holds.
 
-![The assistant drafting purchase orders beside the owner's home page](docs/assets/assistant.jpg)
+On any other page, **Ask** or Ctrl/⌘ J opens the same chat beside the page. Chats live in memory only: signing out or
+reloading clears them, because they can name patients.
+
+![The first page of the hospital owner](docs/assets/dashboard.jpg)
 
 It follows rules in `lib/assistant`. **No AI model is connected.** [Connecting an API](docs/API.md) says how to add one.
 
@@ -30,16 +39,16 @@ Open the login page and press a role. To type it yourself, use one of these with
 
 | Role | Email | Opens | Sees |
 | --- | --- | --- | --- |
-| SaaS Super Admin | superadmin@demo.hospitalos.in | `/platform/dashboard` | Hospitals, plans, usage, audit log. No patients |
-| Hospital Owner | owner@demo.hospitalos.in | `/hospital/dashboard` | Everything in two hospitals, except medical information |
-| Hospital Administrator | admin@demo.hospitalos.in | `/hospital/operations` | Daily operations. No finance |
-| Doctor | doctor@demo.hospitalos.in | `/doctor/dashboard` | Own visits and own patients |
-| Receptionist | reception@demo.hospitalos.in | `/reception/dashboard` | Two branches: bookings, check-in, inbox |
-| Pharmacist | pharmacy@demo.hospitalos.in | `/pharmacy/dashboard` | Medicines only |
-| Accountant | finance@demo.hospitalos.in | `/finance/dashboard` | Invoices, payments. Can ask for refunds, not approve them |
-| Nurse | nurse@demo.hospitalos.in | `/nurse/dashboard` | Assigned patients |
-| Inventory Manager | inventory@demo.hospitalos.in | `/inventory/dashboard` | Equipment and supplies, no medicines |
-| Patient | patient@demo.hospitalos.in | `/patient/dashboard` | Own record |
+| SaaS Super Admin | superadmin@demo.hospitalos.in | `/platform/ask` | Hospitals, plans, usage, audit log. No patients |
+| Hospital Owner | owner@demo.hospitalos.in | `/hospital/ask` | Everything in two hospitals, except medical information |
+| Hospital Administrator | admin@demo.hospitalos.in | `/hospital/ask` | Daily operations. No finance |
+| Doctor | doctor@demo.hospitalos.in | `/doctor/ask` | Own visits and own patients |
+| Receptionist | reception@demo.hospitalos.in | `/reception/ask` | Two branches: bookings, check-in, inbox |
+| Pharmacist | pharmacy@demo.hospitalos.in | `/pharmacy/ask` | Medicines only |
+| Accountant | finance@demo.hospitalos.in | `/finance/ask` | Invoices, payments. Can ask for refunds, not approve them |
+| Nurse | nurse@demo.hospitalos.in | `/nurse/ask` | Assigned patients |
+| Inventory Manager | inventory@demo.hospitalos.in | `/inventory/ask` | Equipment and supplies, no medicines |
+| Patient | patient@demo.hospitalos.in | `/patient/ask` | Own record |
 
 This is demo sign-in, not security. It runs in the browser and protects nothing. [Security](docs/SECURITY.md) says what a real
 server must do.
@@ -82,8 +91,8 @@ The build is plain static files, so any host works.
 5. **Accountant.** Open an invoice and request a refund. There is no approve button.
 6. **Hospital Owner.** Approve the refund under Billing. Under Settings, Roles and permissions, make a custom role. Add a user
    with it. Switch to Nirvaah Clinic from the top bar: other patients, other doctors.
-7. Still as the owner, type `/doctor/dashboard` in the address bar. The page refuses, and the refusal is logged.
-8. As any role, press **Ask**. Try "Confirm pending visits" as the receptionist, or "Draft a purchase order for low stock" as the
+7. Still as the owner, type `/doctor/ask` in the address bar. The page refuses, and the refusal is logged.
+8. As any role, use **Ask**. As the doctor, "Prepare me for my next patient" and then "Write a note for her". Try "Confirm pending visits" as the receptionist, or "Draft a purchase order for low stock" as the
    pharmacist, then **Undo**.
 9. **SaaS Super Admin.** Open Hospitals, Aarohan Hospitals. Support access waits for the owner to allow it. Then see the audit log.
 
@@ -99,15 +108,15 @@ To start over, press **Reset demo data** under Settings (owner) or System Settin
 
 | Area | Pages |
 | --- | --- |
-| `/platform` | Dashboard, Hospitals and onboarding, Subscriptions, Users, AI Usage, Integrations, Analytics, Audit Logs, System Settings |
-| `/hospital` | Dashboard or Operations, AI Command Centre, Appointments, Calendar, Patients, Doctors, Departments, AI Receptionist, AI Agents, Conversations, Workflows, Pharmacy & Inventory, Staff, Billing, Services, Analytics, User Management, Branches, twelve settings pages |
-| `/doctor` | Dashboard, Appointments, Calendar, Patients with notes and prescriptions, Clinical Tasks, Availability, Profile |
-| `/reception` | Dashboard, Appointments, Calendar, Patients, Doctor Availability, AI Receptionist, Conversations |
-| `/pharmacy` | Dashboard with sales, Medicines, Batches & Expiry, Movements, Suppliers, Purchase Orders, Reports |
-| `/finance` | Dashboard, Invoices, Payments, Refunds, Outstanding, Reports with reconciliation |
-| `/nurse` | Dashboard, Assigned Patients, Check-in, Vitals, Clinical Tasks, Follow-ups |
-| `/inventory` | Dashboard, Inventory and stock requests, Products, Movements, Suppliers, Purchase Orders, Reports |
-| `/patient` | Dashboard, Book, Appointments, Documents, Bills, Messages, Profile |
+| `/platform` | Ask, Dashboard, Hospitals and onboarding, Subscriptions, Users, AI Usage, Integrations, Analytics, Audit Logs, System Settings |
+| `/hospital` | Ask, Dashboard or Operations, AI Command Centre, Appointments, Calendar, Patients, Doctors, Departments, AI Receptionist, AI Agents, Conversations, Workflows, Pharmacy & Inventory, Staff, Billing, Services, Analytics, User Management, Branches, twelve settings pages |
+| `/doctor` | Ask, Dashboard, Appointments, Calendar, Patients with notes and prescriptions, Clinical Tasks, Availability, Profile |
+| `/reception` | Ask, Dashboard, Appointments, Calendar, Patients, Doctor Availability, AI Receptionist, Conversations |
+| `/pharmacy` | Ask, Dashboard with sales, Medicines, Batches & Expiry, Movements, Suppliers, Purchase Orders, Reports |
+| `/finance` | Ask, Dashboard, Invoices, Payments, Refunds, Outstanding, Reports with reconciliation |
+| `/nurse` | Ask, Dashboard, Assigned Patients, Check-in, Vitals, Clinical Tasks, Follow-ups |
+| `/inventory` | Ask, Dashboard, Inventory and stock requests, Products, Movements, Suppliers, Purchase Orders, Reports |
+| `/patient` | Ask, Dashboard, Book, Appointments, Documents, Bills, Messages, Profile |
 
 ## How access works
 
@@ -140,7 +149,7 @@ lib/api/             the only way records change; mock and REST versions
 lib/services/        actions that touch several records, such as booking a visit
 lib/scheduling.ts    which slots exist and which are free
 lib/ai/              the scripted receptionist, for patients
-lib/assistant/       the assistant for people who sign in: answers, briefings, what it may read
+lib/assistant/       the assistant for people who sign in: answers, skills, reports, what it may read
 lib/mock-data/       two demo hospitals and the platform
 lib/validations/     Zod schemas for every form
 store/               Zustand: records, the session, and what is open on screen

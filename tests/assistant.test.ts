@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { answer, suggestions } from "@/lib/assistant/answer";
 import { briefing, draftReply } from "@/lib/assistant/briefing";
 import { makeContext } from "@/lib/assistant/context";
-import type { Proposal, Reply } from "@/lib/assistant/types";
+import type { Memory, Proposal, Reply } from "@/lib/assistant/types";
 import { DEMO_ACCOUNTS } from "@/lib/auth/demo";
 import { createDataset } from "@/lib/mock-data";
 import { ROLES, type BaseRole } from "@/lib/permissions/roles";
@@ -29,7 +29,7 @@ describe("the assistant", () => {
     for (const s of suggestions(c)) {
       const r = answer(s, c);
       expect(r.text, s).not.toMatch(/did not understand|does not include/);
-      expect(r.read.length, s).toBeGreaterThan(0);
+      if (!r.memory?.pending) expect(r.read.length, s).toBeGreaterThan(0);
       for (const n of r.next ?? []) expect(answer(n, as(id), r.memory).text, `${s} > ${n}`).not.toMatch(/did not understand|does not include/);
     }
   });
@@ -90,5 +90,60 @@ describe("the assistant", () => {
     const [p] = proposals(answer("Draft a purchase order for low stock", as("pharmacist")));
     await p.run();
     expect(useDb.getState().purchaseOrders[0].status).toBe("Draft");
+  });
+
+  /** Talks like a chat does: each answer remembers who it was about. */
+  const talk = (role: BaseRole, ...said: string[]) => {
+    const c = as(role);
+    let memory: Memory = {};
+    let last!: Reply;
+    for (const text of said) {
+      last = answer(text, c, memory);
+      memory = { ...last.memory, about: last.about ?? last.memory?.patientId ?? memory.about };
+    }
+    return last;
+  };
+  it("keeps to one patient through a conversation", () => {
+    expect(talk("doctor", "Tell me about Ananya Kulkarni", "Is she allergic to anything?").text).toMatch(/Ananya Kulkarni.*Sulfa/);
+    expect(talk("doctor", "Tell me about Ananya Kulkarni", "Show her vitals").view).toEqual({ kind: "patient", id: "PT-1001" });
+  });
+  it.each(["Book Zorro Khan with Dr. Sharma", "book zorro khan with dr sharma", "Write a note for zorro: all well", "Move Zorro Khan to Monday"])("never puts the last patient in place of a name it does not know: %s", (q) => {
+    const r = talk("doctor", "Tell me about Ananya Kulkarni", q);
+    expect(proposals(r)).toHaveLength(0);
+    expect(r.text).toMatch(/can’t find/);
+  });
+  it("saves a note in the doctor's own words, after they change it", async () => {
+    const [p] = proposals(talk("doctor", "Write a note for Ananya Kulkarni", "Chest clear. Continue the same treatment."));
+    expect(p.draft?.text).toBe("Chest clear. Continue the same treatment.");
+    await p.run("Chest clear.");
+    expect(useDb.getState().notes[0]).toMatchObject({ patientId: "PT-1001", text: "Chest clear." });
+  });
+  it("collects vitals over several messages and turns Fahrenheit into Celsius", async () => {
+    const [p] = proposals(talk("nurse", "Prepare me for the next patient", "Record vitals for her", "120/80 pulse 72", "temp 98.6 oxygen 98"));
+    const before = useDb.getState().vitals.length;
+    await p.run();
+    expect(useDb.getState().vitals[0]).toMatchObject({ systolic: 120, diastolic: 80, pulse: 72, temperature: 37, spo2: 98 });
+    await p.undo!();
+    expect(useDb.getState().vitals).toHaveLength(before);
+  });
+  it("shows the record, not an opinion, when asked if a medicine is safe", () => {
+    const r = talk("doctor", "Tell me about Ananya Kulkarni", "Can I give her ibuprofen, is it safe?");
+    expect(r.text).toMatch(/can’t advise/);
+    expect(all(r)).toMatch(/Sulfa/);
+  });
+  it("moves a visit and puts it back", async () => {
+    const [p] = proposals(talk("receptionist", "Move Priya Iyer to Monday", "9:30 AM instead"));
+    const visit = () => useDb.getState().appointments.find((a) => a.id === "HOS-2027-003")!;
+    const was = { ...visit() };
+    await p.run();
+    expect(visit().time).toBe("09:30");
+    await p.undo!();
+    expect(visit()).toMatchObject({ date: was.date, time: was.time, status: was.status });
+  });
+  it("keeps medical and money questions to the people who may ask them", () => {
+    for (const role of ["receptionist", "owner"] as const) for (const q of ["What is she allergic to?", "What is she taking?", "Which patients have asthma?", "Show her vitals"]) expect(all(talk(role, "Tell me about Ananya Kulkarni", q)), `${role}: ${q}`).not.toMatch(/Sulfa|Asthma|Atorvastatin|mmHg/);
+    expect(all(talk("owner", "Write a daily report"))).not.toMatch(/Follow-up due/);
+    expect(talk("doctor", "Tell me about Ananya Kulkarni", "Cancel her visit").text).toMatch(/does not include/);
+    expect(all(talk("super_admin", "Show me the patients of Aarohan"))).toMatch(/can’t see patients/);
   });
 });

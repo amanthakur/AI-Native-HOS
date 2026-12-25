@@ -1,5 +1,5 @@
 import { Icon } from "neev";
-import { AssistantMark } from "@/components/assistant/panel";
+import { AssistantMark } from "@/components/assistant/mark";
 
 const TALK: [from: "patient" | "ai", text: string][] = [
   ["patient", "I want to book an appointment with a cardiologist."],

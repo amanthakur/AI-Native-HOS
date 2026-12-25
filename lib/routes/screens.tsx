@@ -23,6 +23,8 @@ const portal = () => import("@/components/portal/portal-pages");
 const profile = () => import("@/components/doctors/doctor-profile");
 
 export const SCREENS: Record<ScreenId, ComponentType<{ path: string }>> = {
+  ask: load(() => import("@/components/assistant/ask-page"), "AskPage"),
+
   "platform-dashboard": load(() => import("@/components/platform/platform-dashboard"), "PlatformDashboard"),
   tenants: load(tenants, "TenantsPage"),
   subscriptions: load(tenants, "SubscriptionsPage"),

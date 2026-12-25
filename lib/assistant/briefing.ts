@@ -15,7 +15,7 @@ import type { Tone } from "./types";
 export type Part = string | { text: string; to?: ScreenLink };
 /** One thing that waits for this person. `ask` hands it to the assistant, which prepares the action. */
 export type Decision = { id: string; icon: "chat" | "spark" | "undo" | "calendar" | "box" | "clock" | "heart" | "lock" | "rupee" | "home"; title: string; detail: string; tone: Tone; ask?: string; to?: ScreenLink; label: string };
-export type Pulse = { title: string; unit: string; money?: boolean; points: { label: string; value: number; state: "past" | "now" | "next" }[] };
+export type Pulse = { title: string; /** How far into the current hour it is, from 0 to 1. */ part?: number; unit: string; money?: boolean; points: { label: string; value: number; state: "past" | "now" | "next" }[] };
 export type Briefing = { greeting: string; lead: Part[]; decisions: Decision[]; pulse?: Pulse };
 
 const hello = (h: number) => (h < 5 ? "Hello" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening");
@@ -26,7 +26,7 @@ const are = (n: number) => (n === 1 ? "is" : "are");
 function visitPulse(c: AssistantContext): Pulse {
   const hour = c.now.getHours();
   const visits = c.list("appointments").filter((a) => a.date === c.today && live(a.status));
-  return { title: "Visits through the day", unit: "visit", points: Array.from({ length: 11 }, (_, i) => i + 9).map((h) => ({ label: fmtTime(`${String(h).padStart(2, "0")}:00`).replace(":00", ""), value: visits.filter((a) => Number(a.time.slice(0, 2)) === h).length, state: h < hour ? "past" : h === hour ? "now" : "next" })) };
+  return { title: "Visits through the day", part: c.now.getMinutes() / 60, unit: "visit", points: Array.from({ length: 11 }, (_, i) => i + 9).map((h) => ({ label: fmtTime(`${String(h).padStart(2, "0")}:00`).replace(":00", ""), value: visits.filter((a) => Number(a.time.slice(0, 2)) === h).length, state: h < hour ? "past" : h === hour ? "now" : "next" })) };
 }
 /** Two weeks of daily totals, ending today. */
 function dayPulse(c: AssistantContext, title: string, unit: string, items: { at: string; value: number }[], money?: boolean): Pulse {

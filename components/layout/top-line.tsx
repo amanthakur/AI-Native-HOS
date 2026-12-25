@@ -12,8 +12,9 @@ import { placesOf, signOut } from "@/lib/auth";
 import { addDays, today } from "@/lib/utils/dates";
 import { fmtStamp, fmtTime, fmtWeekday } from "@/lib/utils/format";
 import { switchPlace, useSessionStore, type Session } from "@/store/session";
-import { AssistantMark } from "@/components/assistant/panel";
-import { useAssistant } from "@/store/assistant";
+import { AssistantMark } from "@/components/assistant/mark";
+import { useOnAskPage } from "@/hooks/use-assistant";
+import { useAssistant, useTurns } from "@/store/assistant";
 import { GlobalSearch } from "./global-search";
 import { crumbsFor } from "./crumbs";
 
@@ -66,7 +67,9 @@ export function TopLine({ session }: { session: Session }) {
 }
 
 function AskButton() {
-  const { open, setOpen, turns } = useAssistant();
+  const { open, setOpen } = useAssistant();
+  const turns = useTurns();
+  if (useOnAskPage()) return null;
   return (
     <Tooltip content="Assistant, Ctrl or ⌘ and J">
       <button type="button" className="ask-button" aria-expanded={open} aria-label="Assistant" onClick={() => setOpen(!open)}><AssistantMark size={24} busy={turns.at(-1)?.done === false} /><span>Ask</span></button>

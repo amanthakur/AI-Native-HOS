@@ -1,1 +1,1 @@
-export { agents, bed, building, calendarDays, calendarPlus, chats, clipboardCheck, clipboardList, gauge, heartPulse, history, idCard, invoice, listChecks, pill, stethoscope, team, truck, userCheck, wallet, workflow } from "neev/icons";
+export { agents, bed, building, calendarDays, calendarPlus, chatSpark, chats, clipboardCheck, clipboardList, gauge, heartPulse, history, idCard, invoice, listChecks, pill, stethoscope, team, truck, userCheck, wallet, workflow } from "neev/icons";

@@ -16,7 +16,8 @@ import { addDays, today } from "@/lib/utils/dates";
 import { num, plural } from "@/lib/utils/format";
 import { useUi } from "@/store/ui";
 import type { AppointmentStatus } from "@/types";
-import { OldDemoNotice, Registrations, Tasks } from "./dashboard-page";
+import { Registrations, Tasks } from "./dashboard-page";
+import { OldDemoNotice } from "./old-demo-notice";
 
 export function OperationsDashboard() {
   const can = useCan();

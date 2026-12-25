@@ -1,5 +1,5 @@
 import type { IconSource } from "neev";
-import { agents, bed, building, calendarDays, calendarPlus, chats, clipboardCheck, clipboardList, gauge, heartPulse, history, idCard, invoice, listChecks, pill, stethoscope, team, truck, userCheck, wallet, workflow } from "@/components/layout/nav-icons";
+import { agents, bed, building, calendarDays, calendarPlus, chatSpark, chats, clipboardCheck, clipboardList, gauge, heartPulse, history, idCard, invoice, listChecks, pill, stethoscope, team, truck, userCheck, wallet, workflow } from "@/components/layout/nav-icons";
 import type { Area, BaseRole } from "@/lib/permissions/roles";
 import type { Permission } from "@/lib/permissions/permissions";
 
@@ -7,6 +7,7 @@ import type { Permission } from "@/lib/permissions/permissions";
 // route guard, the search box and the page files are all made from it.
 
 export type ScreenId =
+  | "ask"
   | "platform-dashboard" | "tenants" | "subscriptions" | "platform-users" | "ai-usage" | "platform-integrations" | "platform-analytics" | "audit" | "platform-settings"
   | "owner-dashboard" | "operations-dashboard" | "command-centre" | "agents" | "agent" | "receptionist" | "conversations" | "workflows"
   | "appointments" | "calendar" | "patients" | "patient-profile" | "doctors" | "doctor-profile" | "departments" | "staff" | "billing" | "services" | "stock" | "analytics" | "users" | "settings"
@@ -47,6 +48,7 @@ const r = (path: string, screen: ScreenId, title: string, permission: Permission
 export const AREAS: Record<Area, RouteGroup[]> = {
   platform: [
     { title: "Platform", routes: [
+      r("ask", "ask", "Ask", "platform.view", chatSpark),
       r("dashboard", "platform-dashboard", "Platform Dashboard", "platform.view", "grid"), r("hospitals", "tenants", "Hospitals", "platform.view", building), r("subscriptions", "subscriptions", "Subscriptions", "platform.view", "credit"),
       r("users", "platform-users", "Platform Users", "platform.manage_users", "users"),
     ] },
@@ -55,6 +57,7 @@ export const AREAS: Record<Area, RouteGroup[]> = {
   ],
   hospital: [
     { title: "Home", routes: [
+      r("ask", "ask", "Ask", "dashboard.view", chatSpark),
       r("dashboard", "owner-dashboard", "Overview", "dashboard.view", "grid", { only: ["owner"] }), r("operations", "operations-dashboard", "Overview", "dashboard.view", "grid", { only: ["admin"] }),
       r("ai-command-centre", "command-centre", "AI Command Centre", "ai.view", gauge, { count: "approvals" }),
     ] },
@@ -77,6 +80,7 @@ export const AREAS: Record<Area, RouteGroup[]> = {
   ],
   doctor: [
     { title: "My work", routes: [
+      r("ask", "ask", "Ask", "dashboard.view", chatSpark),
       r("dashboard", "doctor-dashboard", "My Dashboard", "dashboard.view", "grid", { only: ["doctor"] }), r("appointments", "appointments", "My Appointments", "appointments.view", clipboardList), r("calendar", "calendar", "My Calendar", "appointments.view", calendarDays),
       r("patients", "patients", "My Patients", "patients.view", "users"), r("patients/profile", "patient-profile", "Patient profile", "patients.view"), r("tasks", "clinical-tasks", "Clinical Tasks", "tasks.view", listChecks),
     ] },
@@ -84,6 +88,7 @@ export const AREAS: Record<Area, RouteGroup[]> = {
   ],
   reception: [
     { title: "Front desk", routes: [
+      r("ask", "ask", "Ask", "dashboard.view", chatSpark),
       r("dashboard", "reception-dashboard", "Dashboard", "dashboard.view", "grid", { only: ["receptionist"] }), r("appointments", "appointments", "Appointments", "appointments.view", clipboardList), r("calendar", "calendar", "Calendar", "appointments.view", calendarDays),
       r("patients", "patients", "Patients", "patients.view", "users"), r("patients/profile", "patient-profile", "Patient profile", "patients.view"), r("availability", "doctor-availability", "Doctor Availability", "doctors.view", stethoscope),
     ] },
@@ -91,30 +96,35 @@ export const AREAS: Record<Area, RouteGroup[]> = {
   ],
   pharmacy: [
     { title: "Pharmacy", routes: [
+      r("ask", "ask", "Ask", "dashboard.view", chatSpark),
       r("dashboard", "pharmacy-dashboard", "Dashboard", "dashboard.view", "grid", { only: ["pharmacist"] }), r("medicines", "products", "Medicine Inventory", "inventory.view", pill, { count: "stock" }), r("batches", "batches", "Batches & Expiry", "inventory.view", "calendar"), r("movements", "movements", "Stock Movements", "inventory.view", history),
     ] },
     { title: "Buying", routes: [r("suppliers", "suppliers", "Suppliers", "inventory.view", truck), r("purchase-orders", "purchase-orders", "Purchase Orders", "inventory.view", clipboardCheck), r("reports", "stock-reports", "Reports", "inventory.view", "chart")] },
   ],
   finance: [
     { title: "Finance", routes: [
+      r("ask", "ask", "Ask", "dashboard.view", chatSpark),
       r("dashboard", "finance-dashboard", "Dashboard", "dashboard.view", "grid", { only: ["accountant"] }), r("invoices", "invoices", "Invoices", "billing.view", invoice), r("payments", "payments", "Payments", "billing.view", wallet),
       r("refunds", "refunds", "Refunds", "billing.view", "undo", { count: "refunds" }), r("outstanding", "outstanding", "Outstanding Payments", "billing.view", "alert-circle"), r("reports", "finance-reports", "Financial Reports", "reports.finance", "chart"),
     ] },
   ],
   nurse: [
     { title: "My patients", routes: [
+      r("ask", "ask", "Ask", "dashboard.view", chatSpark),
       r("dashboard", "nurse-dashboard", "Dashboard", "dashboard.view", "grid", { only: ["nurse"] }), r("patients", "patients", "Assigned Patients", "patients.view", "users"), r("patients/profile", "patient-profile", "Patient profile", "patients.view"),
       r("check-in", "check-in", "Patient Check-in", "patients.check_in", userCheck), r("vitals", "vitals", "Vitals", "patients.record_vitals", heartPulse), r("tasks", "clinical-tasks", "Clinical Tasks", "tasks.view", listChecks), r("follow-ups", "follow-ups", "Follow-ups", "tasks.view", calendarPlus),
     ] },
   ],
   inventory: [
     { title: "Store", routes: [
+      r("ask", "ask", "Ask", "dashboard.view", chatSpark),
       r("dashboard", "store-dashboard", "Dashboard", "dashboard.view", "grid", { only: ["store_manager"] }), r("stock", "stock-levels", "Inventory", "inventory.view", "box", { count: "requests" }), r("products", "products", "Products", "inventory.view", "tag", { count: "stock" }), r("movements", "movements", "Stock Movements", "inventory.view", history),
     ] },
     { title: "Buying", routes: [r("suppliers", "suppliers", "Suppliers", "inventory.view", truck), r("purchase-orders", "purchase-orders", "Purchase Orders", "inventory.view", clipboardCheck), r("reports", "stock-reports", "Reports", "inventory.view", "chart")] },
   ],
   patient: [
     { title: "My care", routes: [
+      r("ask", "ask", "Ask", "portal.view", chatSpark),
       r("dashboard", "portal-dashboard", "My Dashboard", "portal.view", "home"), r("book", "portal-book", "Book Appointment", "portal.book", calendarPlus), r("appointments", "portal-appointments", "My Appointments", "portal.view", calendarDays),
       r("documents", "portal-documents", "My Documents", "portal.view", "doc"), r("bills", "portal-bills", "My Bills", "portal.view", "rupee"), r("messages", "portal-messages", "Messages", "portal.view", "chat"), r("profile", "portal-profile", "My Profile", "portal.view", "user"),
     ] },

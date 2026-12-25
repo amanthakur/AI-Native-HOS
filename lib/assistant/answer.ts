@@ -1,8 +1,8 @@
-import { findDepartment, isUrgent, parseDate as readDate, parseTime } from "@/lib/ai/receptionist";
+import { findDepartment, isUrgent } from "@/lib/ai/receptionist";
 import { invoiceDue, invoicePaid, paymentStatus } from "@/lib/billing";
 import { daysToExpiry, isExpiring, stockStatus } from "@/lib/inventory";
 import { PLAN_TASKS } from "@/lib/mock-data/platform";
-import { labelOf, type Permission } from "@/lib/permissions/permissions";
+import { labelOf } from "@/lib/permissions/permissions";
 import { mayOpen, routesOf } from "@/lib/routes/registry";
 import { dayState, freeSlots, nextFree } from "@/lib/scheduling";
 import { api } from "@/lib/api";
@@ -13,40 +13,16 @@ import { decideActivity } from "@/lib/services/operations";
 import { answerRequest } from "@/lib/services/supply";
 import { addDays, toISO } from "@/lib/utils/dates";
 import { fmtDate, fmtTime, fmtWeekday, inr, num, plural } from "@/lib/utils/format";
-import type { Appointment, Patient, Product } from "@/types";
+import type { Appointment, Product } from "@/types";
 import type { AssistantContext } from "./context";
+import { answerPending, factsInstead, SKILLS } from "./skills";
+export { patientBrief };
+import { byTime, dayName, findPerson, live, parseDate, patientBrief, patientRow, readTime, visitRow, whoIs, type Intent } from "./shared";
 import type { Memory, Proposal, Reply, Row } from "./types";
 
 // The assistant of the demo. It is a set of rules, not a language model: it finds what a message asks for, reads the
 // records the person may see, and prepares actions for them to approve. A model can take over `answer`
 // later. The limits have to stay in code, around it: permissions, approval before every change, and no medical advice.
-
-type Intent = { id: string; needs?: Permission[]; test: RegExp; run: (text: string, c: AssistantContext, memory: Memory) => Reply | undefined };
-
-const parseDate = (text: string) => readDate(text.toLowerCase());
-/** A time in a sentence: "at 10", "10:30", "4 pm". Not the 28 in "28 Dec". */
-const readTime = (text: string, free: string[]) => {
-  const said = text.toLowerCase().match(/\b\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)\b|\bat\s+\d{1,2}(?:[:.]\d{2})?\b|\b\d{1,2}[:.]\d{2}\b/)?.[0];
-  return said ? parseTime(said.replace(/^at\s+/, ""), free) : undefined;
-};
-const byTime = (a: Appointment, b: Appointment) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`);
-const live = (a: Appointment) => a.status !== "Cancelled" && a.status !== "No-show";
-const dayName = (c: AssistantContext, d: string) => (d === c.today ? "today" : d === addDays(c.today, 1) ? "tomorrow" : `on ${fmtWeekday(d)}`);
-const visitRow = (c: AssistantContext) => (a: Appointment): Row => ({ id: a.id, title: a.patientName, detail: `${a.date === c.today ? "" : `${fmtWeekday(a.date)}, `}${fmtTime(a.time)}, ${c.find("doctors", a.doctorId)?.name ?? ""}`, value: a.status, tone: a.status === "Pending" ? "warn" : a.status === "Completed" ? "good" : "neutral", visitId: a.id });
-
-/** Whole words of a name in a message. A first name alone counts only when one person has it. */
-export function findPerson<T extends { id: string; name: string }>(text: string, people: T[]): T[] {
-  const said = text.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, " ");
-  const words = new Set(said.split(/\s+/));
-  const byId = people.filter((p) => said.includes(p.id.toLowerCase()));
-  if (byId.length) return byId;
-  const parts = (p: T) => p.name.toLowerCase().replace("dr. ", "").split(/\s+/);
-  const full = people.filter((p) => parts(p).every((w) => words.has(w)));
-  if (full.length) return full;
-  return people.filter((p) => parts(p).some((w) => w.length > 2 && words.has(w)));
-}
-
-const patientRow = (p: Patient): Row => ({ id: p.id, title: p.name, detail: `${p.age}, ${p.gender}. ${p.id}`, to: { screen: "patient-profile", params: { id: p.id } } });
 
 const INTENTS: Intent[] = [
   /* ---------- Doing things ---------- */
@@ -185,7 +161,7 @@ const INTENTS: Intent[] = [
   {
     id: "free", needs: ["doctors.view", "portal.book"], test: /\b(free|available|availability|open slots?|next slot|on leave)\b/i,
     run: (text, c) => {
-      const date = parseDate(text) ?? c.today;
+      const date = parseDate(text, c.today) ?? c.today;
       const busy = c.busy();
       let doctors = c.session.base === "doctor" ? c.list("doctors").filter((d) => d.id === c.session.user.doctorId) : c.list("doctors");
       const named = findPerson(text, doctors);
@@ -321,7 +297,7 @@ const INTENTS: Intent[] = [
   {
     id: "visits", needs: ["appointments.view"], test: /\b(visits?|appointments?|bookings?|coming|today|tomorrow|busy|schedule|calendar|day)\b/i,
     run: (text, c) => {
-      const date = parseDate(text) ?? c.today;
+      const date = parseDate(text, c.today) ?? c.today;
       const doctors = findPerson(text, c.list("doctors"));
       const department = doctors.length ? undefined : findDepartment(text, c.list("departments"));
       const list = c.list("appointments").filter((a) => a.date === date && live(a) && (!doctors.length || doctors.some((d) => d.id === a.doctorId)) && (!department || a.departmentId === department.id)).sort(byTime);
@@ -343,13 +319,17 @@ function book(text: string, c: AssistantContext, memory: Memory): Reply {
   // "with Dr. Kulkarni" is the doctor; the rest of the sentence is about the patient.
   const [, withDoctor = ""] = text.match(/\b(?:with|dr\.?|doctor)\s+(.+)/i) ?? [];
   const about = withDoctor ? text.slice(0, text.toLowerCase().indexOf(withDoctor.toLowerCase())) : text;
-  const people = mine ? c.list("patients") : findPerson(about, c.list("patients"));
-  const patient = people.length === 1 ? people[0] : c.find("patients", memory.patientId);
+  const who: ReturnType<typeof whoIs> = mine ? { patient: c.list("patients")[0] } : whoIs(about, c, { ...memory, about: memory.patientId ?? memory.about });
+  // "book zorro khan" in small letters: a word the booking can't explain is a name, so nobody else gets booked.
+  const extra = !mine && who.patient && !findPerson(about, [who.patient]).length && !memory.patientId ? about.toLowerCase().replace(/\b(book|schedule|an?|the|visit|appointment|slot|consultation|for|her|him|them|this|next|first|free|patient|please|new|fix|follow|up|online|on|at|in|of|to|again|am|pm|morning|afternoon|evening|today|tomorrow|day|after|week|weeks|month|days|(mon|tues?|wednes|wed|thurs?|fri|satur|sat|sun)(day)?|\d+(st|nd|rd|th)?|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|two|one|three)\b/g, "").match(/\p{L}{3,}/u)?.[0] : undefined;
+  const stranger = who.unknown ?? (extra && !findDepartment(extra, c.list("departments")) && !c.list("departments").some((d) => d.name.toLowerCase().includes(extra)) ? extra : undefined);
+  const people = who.many ?? [];
+  const patient = stranger ? undefined : who.patient;
   const named = findPerson(withDoctor || (patient ? "" : text), doctors);
   const department = findDepartment(text, c.list("departments"));
-  const kept: Memory = { patientId: patient?.id, doctorId: named[0]?.id ?? (department ? undefined : memory.doctorId), departmentId: department?.id ?? memory.departmentId, date: parseDate(text) ?? memory.date };
+  const kept: Memory = { patientId: patient?.id, doctorId: named[0]?.id ?? (department ? undefined : memory.doctorId), departmentId: department?.id ?? memory.departmentId, date: parseDate(text, c.today) ?? memory.date };
   const read = mine ? ["Read your details"] : [`Searched ${plural(c.list("patients").length, "patient record")}`];
-  if (!patient) return { text: people.length > 1 ? `**${people.length} patients** match. Which one?` : "Who is the visit for? Say the patient’s name or ID.", read, memory: kept, blocks: people.length > 1 ? [{ kind: "rows", rows: people.slice(0, 5).map(patientRow) }] : undefined, next: people.slice(0, 3).map((p) => `Book ${p.id}`) };
+  if (!patient) return { text: people.length > 1 ? `**${people.length} patients** match. Which one?` : stranger ? `I can’t find **${stranger}** among the patients you may see. Check the spelling, or register them first.` : "Who is the visit for? Say the patient’s name or ID.", read, memory: kept, blocks: people.length > 1 ? [{ kind: "rows", rows: people.slice(0, 5).map(patientRow) }] : undefined, next: people.slice(0, 3).map((p) => `Book ${p.id}`) };
   const choice = kept.doctorId ? doctors.filter((d) => d.id === kept.doctorId) : c.session.base === "doctor" ? doctors : kept.departmentId ? doctors.filter((d) => d.departmentId === kept.departmentId) : [];
   if (!choice.length) return { text: mine ? "Which department would you like?" : `Which doctor or department should **${patient.name}** see?`, read, memory: kept, next: c.list("departments").filter((d) => d.status === "Active").slice(0, 4).map((d) => d.name) };
   const busy = c.busy();
@@ -379,44 +359,36 @@ function book(text: string, c: AssistantContext, memory: Memory): Reply {
 }
 const booked = new Map<string, string>();
 
-/** A few sentences from the record, before a visit. Facts only: nothing here is an opinion about the patient's health. */
-export function patientBrief(p: Patient, c: AssistantContext) {
-  const visits = c.list("appointments").filter((a) => a.patientId === p.id);
-  const past = visits.filter((a) => a.status === "Completed").sort(byTime).at(-1);
-  const next = visits.filter((a) => a.date >= c.today && (a.status === "Confirmed" || a.status === "Pending" || a.status === "Checked in")).sort(byTime)[0];
-  const out = [`**${p.name}**, ${p.age}, ${p.gender.toLowerCase()}, registered ${fmtDate(p.registeredOn)}.`];
-  out.push(next ? `Next visit ${dayName(c, next.date)} at ${fmtTime(next.time)} with ${c.find("doctors", next.doctorId)?.name}: ${next.reason.toLowerCase()}.` : "No visit is booked.");
-  if (past) out.push(`Last seen ${fmtDate(past.date)}.`);
-  if (c.can("patients.view_medical_history")) {
-    out.push(p.allergies.length ? `Recorded allergies: **${p.allergies.join(", ")}**.` : "No allergies are recorded.");
-    if (p.conditions.length) out.push(`On record: ${p.conditions.join(", ").toLowerCase()}.`);
-    if (p.medications.length) out.push(`Listed medicines: ${p.medications.map((m) => m.name).join(", ")}.`);
-  }
-  if (c.can("billing.view")) {
-    const due = c.list("invoices").filter((i) => i.patientId === p.id).reduce((n, i) => n + invoiceDue(i), 0);
-    if (due) out.push(`${inr(due)} is unpaid.`);
-  }
-  return out.join(" ");
-}
+const MEDICAL = /\b(safe (to|for)|is (it|that|this) safe|can (i|we|she|he|they) (give|take|have|stop)|should (i|we) (give|stop|start|change|prescribe)|diagnos\w*|dos(e|age)s?|symptoms?|side effects?|treat(ment|ed)?|cure|should (i|he|she|they|the patient) (take|stop|eat)|what (medicine|tablet|drug)|is (it|this) serious|interpret|normal range|prescribe)\b/i;
 
-const MEDICAL = /\b(diagnos\w*|dos(e|age)s?|symptoms?|side effects?|treat(ment|ed)?|cure|should (i|he|she|they|the patient) (take|stop|eat)|what (medicine|tablet|drug)|is (it|this) serious|interpret|normal range|prescribe)\b/i;
+const CHANGES = new Set(["cancel", "move", "sell", "pay"]);
+const WRITING = new Set(["note", "record-vitals", "task-add", "reply", "message-desk"]);
 
 export function answer(input: string, c: AssistantContext, memory: Memory = {}): Reply {
   const text = input.trim();
   if (c.session.base === "patient" && isUrgent(text)) return { text: "**This may be an emergency. Call 112 or 108 now**, or go to the nearest emergency room. Do not wait for a reply here.", read: [] };
-  if (MEDICAL.test(text)) return { text: c.session.base === "patient" ? "I can’t give medical advice. I can book you a visit with a doctor, or you can write to the front desk." : "I can’t advise on diagnosis, medicines or treatment. I can find the record, the visit or a free slot.", read: [], next: c.session.base === "patient" ? ["Book a general check-up"] : suggestions(c).slice(0, 2) };
+  if (/^(what can you do|help|what else can you do|how do you work)\b/i.test(text)) return { text: "I read the records your role may see, and prepare work for you to approve. Type **@** to name someone. Try one of these.", read: [], next: suggestions(c) };
+  if (memory.pending && !text.endsWith("?")) { const r = answerPending(text, c, memory); if (r) return r; }
+  const allowed = (i: Intent) => !i.needs || i.needs.some(c.can);
+  const said = [...SKILLS, ...INTENTS].filter((i) => i.test.test(text));
+  const named = said.filter((i) => !i.wide);
+  const refuse = (i: Intent): Reply => ({ text: `Your role does not include that. It needs the permission “${labelOf(i.needs!.find((p) => !p.startsWith("portal.")) ?? i.needs![0])}”.`, read: [], next: suggestions(c).slice(0, 3) });
+  // Someone's own words may name a dose or a treatment. Writing them down is not advice.
+  for (const i of SKILLS.filter((x) => WRITING.has(x.id) && allowed(x) && x.test.test(text))) { const r = i.run(text, c, memory); if (r) return r; }
+  if (MEDICAL.test(text)) return factsInstead(text, c, memory) ?? { text: c.session.base === "patient" ? "I can’t give medical advice. I can book you a visit with a doctor, or you can write to the front desk." : "I can’t advise on diagnosis, medicines or treatment. I can find the record, the visit or a free slot.", read: [], next: c.session.base === "patient" ? ["Book a general check-up"] : suggestions(c).slice(0, 2) };
   if (/^(open|go to|take me to|show)\b/i.test(text)) {
     const want = text.replace(/^(open|go to|take me to|show)( me)?( the| my)?\s*/i, "").toLowerCase().replace(/ (page|screen)$/, "");
     const route = want.length > 2 && routesOf(c.session.area).filter((r) => r.icon && mayOpen(r, c.session.base, c.can)).find((r) => r.title.toLowerCase().includes(want));
     if (route) return { text: `Opening **${route.title}**.`, read: [], go: { screen: route.screen } };
   }
-  const said = INTENTS.filter((i) => i.test.test(text));
-  const allowed = (i: Intent) => !i.needs || i.needs.some(c.can);
+  // Asked to do something this role may not do, say so. Never answer a nearby question instead.
+  const barred = named.find((i) => CHANGES.has(i.id) && !allowed(i));
+  if (barred) return refuse(barred);
   // A booking in progress takes short answers like "Cardiology" or "11 AM instead".
-  if (memory.patientId && !said.some((i) => i.id !== "visits" && i.id !== "free")) { const r = book(text, c, memory); if (r) return r; }
+  if (memory.patientId && !named.some((i) => i.id !== "visits" && i.id !== "free")) { const r = book(text, c, memory); if (r) return r; }
   for (const i of said.filter(allowed)) { const r = i.run(text, c, memory); if (r) return r; }
-  const refused = said.find((i) => !allowed(i));
-  if (refused) return { text: `Your role does not include that. It needs the permission “${labelOf(refused.needs![0])}”.`, read: [], next: suggestions(c).slice(0, 3) };
+  const refused = named.find((i) => !allowed(i) && (c.session.base === "patient" || i.needs!.some((p) => !/^(portal|platform)\./.test(p))));
+  if (refused) return refuse(refused);
   if (c.can("patients.view")) { const r = INTENTS.find((i) => i.id === "summarise")!.run(text, c, memory); if (r) return r; }
   return { text: "I did not understand that. This demo assistant follows rules, so short and direct works best. Here are some things I can do for you.", read: [], next: suggestions(c) };
 }
@@ -424,15 +396,15 @@ export function answer(input: string, c: AssistantContext, memory: Memory = {}):
 /** What to offer someone who has not typed anything. Different for each role, and only what they may do. */
 export function suggestions(c: AssistantContext): string[] {
   switch (c.session.base) {
-    case "super_admin": return ["Who is on trial?", "Who is close to a limit?", "Revenue by hospital"];
-    case "owner": return ["What needs approval?", "What is overdue?", "Who is free today?", "Draft a purchase order for low stock"];
-    case "admin": return ["Who is absent today?", "Confirm pending visits", "What did the agents do?", "Who is on leave tomorrow?"];
-    case "doctor": return ["Who is waiting for me?", "What are my tasks?", "Any follow-ups due?", "Am I free tomorrow?"];
-    case "receptionist": return ["Confirm pending visits", "Who is waiting?", "Who is free today?", "Which chats need a person?"];
-    case "pharmacist": return ["What is low in stock?", "Draft a purchase order for low stock", "What expires soon?"];
-    case "accountant": return ["What is overdue?", "How much came in today?", "Any refunds waiting?"];
-    case "nurse": return ["Whose vitals are missing?", "What are my tasks?", "Any follow-ups due?"];
-    case "store_manager": return ["Which stock requests can go out?", "What is low in stock?", "Draft a purchase order for low stock"];
-    default: return ["When is my next visit?", "Book a skin doctor", "Do I have anything to pay?"];
+    case "super_admin": return ["Who is on trial?", "Who is close to a limit?", "Revenue by hospital", "Write a daily report"];
+    case "owner": return ["How was today?", "What needs approval?", "What is overdue?", "Draft a purchase order for low stock"];
+    case "admin": return ["Who is absent today?", "Confirm pending visits", "Reply to the most urgent chat", "Write a daily report"];
+    case "doctor": { const condition = c.list("patients").flatMap((p) => p.conditions)[0]; return ["Prepare me for my next patient", "What does my day look like?", ...(condition ? [`Which patients have ${condition.toLowerCase()}?`] : []), "What are my tasks?"]; }
+    case "receptionist": return ["Confirm pending visits", "Who is waiting?", "Who is free today?", "Reply to the most urgent chat"];
+    case "pharmacist": return ["What is low in stock?", "How much paracetamol is left?", "What expires soon?", "Which orders are open?"];
+    case "accountant": return ["What is overdue?", "How much came in today?", "Any refunds waiting?", "Write a daily report"];
+    case "nurse": return ["Whose vitals are missing?", "Prepare me for the next patient", "What are my tasks?", "Write a shift handover"];
+    case "store_manager": return ["Which stock requests can go out?", "What is low in stock?", "Which orders are open?", "Draft a purchase order for low stock"];
+    default: return ["When is my next visit?", "Book a skin doctor", "Do I have anything to pay?", "Message the front desk"];
   }
 }
