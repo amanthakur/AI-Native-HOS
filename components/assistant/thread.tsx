@@ -1,84 +1,75 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { ApprovalCard, Avatar, BarList, Button, Drawer, Icon, Markdown, Textarea, toast, useMediaQuery, type IconSource } from "neev";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { AiMark, ApprovalCard, Avatar, BarList, Button, ChatThread, Drawer, Icon, Markdown, PromptSuggestions, StatCard, Textarea, WorkIndicator, toast, useMediaQuery, type ChatMessage, type IconSource } from "neev";
 import { GoTo } from "@/components/ui/go-to";
 import { useAsk, useOnAskPage } from "@/hooks/use-assistant";
-import { useCan, useGo, useSession } from "@/hooks/use-session";
+import { useCan, useGo } from "@/hooks/use-session";
 import type { Block, Proposal, Row, View } from "@/lib/assistant/types";
 import { fmtTime, fmtWeekday, inr, num } from "@/lib/utils/format";
 import { useAssistant, useChat, useTurns, type Turn } from "@/store/assistant";
 import { useUi } from "@/store/ui";
+import { AssistantMark } from "./mark";
 import { useViewTitle, ViewBody } from "./views";
 
+/** The first sentence is the answer, so it stands alone. The rest supports it. */
+function paragraphs(text: string) {
+  const m = text.match(/^([^\n]{8,150}?[.!?”])(?<!\bDr\.)\s+([\s\S]+)$/);
+  return m ? `${m[1]}\n\n${m[2]}` : text;
+}
+
+/** One turn as two of Neev's messages. While it reads, its steps are the agent steps of the message. */
+function toMessages(t: Turn): ChatMessage[] {
+  const { reply } = t;
+  const steps = t.done ? undefined : reply.read.slice(0, t.step + 1).map((label, i) => ({ id: String(i), label, status: i < t.step ? ("done" as const) : ("running" as const) }));
+  return [
+    { id: `ask-${t.id}`, role: "user", content: [t.ask, ...(t.names ?? [])].join(" · ") },
+    { id: `reply-${t.id}`, role: "assistant", content: t.done ? paragraphs(reply.text) : "", status: t.done ? "done" : "streaming", steps, parts: t.done ? [{ id: "work", kind: "reply", data: t.id, placement: "after" }] : undefined },
+  ];
+}
+
+/** The conversation, on Neev's ChatThread. Cards, plans and follow-ups are parts of its messages. */
 export function Thread() {
   const turns = useTurns();
+  const full = useOnAskPage();
   const last = turns.at(-1);
   const box = useRef<HTMLDivElement>(null);
-  // A new question goes to the top, so a long answer is read from its beginning.
+  const messages = useMemo(() => turns.flatMap(toMessages), [turns]);
+  // The thread follows its end. An answer taller than the screen is read from its question instead.
   useEffect(() => {
-    const turn = box.current?.lastElementChild as HTMLElement | null;
-    if (box.current && turn) box.current.scrollTop = turn.offsetTop - box.current.offsetTop - 14;
+    if (!last?.done) return;
+    const settle = () => {
+      const scroller = box.current?.querySelector<HTMLElement>(".nv-thread__scroll");
+      const asked = [...(scroller?.querySelectorAll<HTMLElement>('.nv-msg[data-role="user"]') ?? [])].at(-1);
+      if (!scroller || !asked) return;
+      const from = asked.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      if (from < 12) scroller.scrollTop += from - 16;
+    };
+    // Once when the answer lands, and once more when its cards have their full height.
+    const [frame, timer] = [requestAnimationFrame(settle), setTimeout(settle, 260)];
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
   }, [last?.id, last?.done]);
   return (
-    <div className="thread-log" role="log" aria-label="Conversation with the assistant" aria-live="polite" tabIndex={0} ref={box}>
-      {turns.map((t) => <TurnView key={t.id} turn={t} latest={t === last} />)}
+    <div className="flex min-h-0 flex-1" ref={box}>
+      <ChatThread
+        messages={messages} label="Conversation with the assistant" activity="Reading your records"
+        avatar={full ? <AiMark size="sm"><AssistantMark size={24} /></AiMark> : undefined}
+        renderPart={(part) => { const turn = turns.find((t) => t.id === part.data); return part.kind === "reply" && turn ? <ReplyBody turn={turn} latest={turn === last} /> : null; }}
+      />
     </div>
   );
 }
 
-/** The first sentence is the answer. It is set large; the rest supports it. */
-function split(text: string): [string, string] {
-  const m = text.match(/^([^\n]{8,150}?[.!?”])(?<!\bDr\.)(?:\s+|$)([\s\S]*)$/);
-  return m ? [m[1], m[2]] : text.length <= 150 && !text.includes("\n") ? [text, ""] : ["", text];
-}
-const plain = (s: string) => s.replace(/\*\*/g, "");
-const undecided = (t: Turn) => (t.reply.blocks ?? []).some((b) => b.kind === "proposal" && !t.outcomes[b.proposal.id]);
-
-function TurnView({ turn: t, latest }: { turn: Turn; latest: boolean }) {
+function ReplyBody({ turn: t, latest }: { turn: Turn; latest: boolean }) {
   const ask = useAsk();
-  const user = useSession()?.user.name.replace("Dr. ", "") ?? "You";
-  const [open, setOpen] = useState(false);
   const { reply } = t;
-  const [lead, rest] = split(reply.text);
-  const approved = Object.values(t.outcomes).some((o) => o.state === "approved");
-  const offers = approved ? reply.then : reply.next;
-  // Older answers fold to one line, so the newest one has the room.
-  if (!latest && !open)
-    return (
-      <button type="button" className="turn turn--folded" aria-expanded={false} onClick={() => setOpen(true)}>
-        <span><strong>{[t.ask, ...(t.names ?? [])].join(" ")}</strong><small>{plain(lead || rest).slice(0, 140)}</small></span>
-        {approved ? <em data-tone="good"><Icon name="check" />Done</em> : undecided(t) && <em>Not decided</em>}
-        <Icon name="chevron-down" />
-      </button>
-    );
+  const offers = Object.values(t.outcomes).some((o) => o.state === "approved") ? reply.then : reply.next;
   return (
-    <div className="turn">
-      <div className="turn__ask">
-        <Avatar name={user} size="sm" decorative />
-        <p><span className="nv-sr-only">You asked: </span>{t.ask}{t.names?.map((n) => <span key={n}> <span className="turn__name">{n}</span></span>)}</p>
-        {!latest && <Button size="icon-sm" variant="ghost" icon="chevron-up" aria-label="Fold this answer" onClick={() => setOpen(false)} />}
-      </div>
-      {!t.done ? <Reading steps={reply.read} step={t.step} /> : (
-        <div className="turn__answer">
-          {lead && <div className="turn__lead"><Markdown>{lead}</Markdown></div>}
-          {rest && <Markdown>{rest}</Markdown>}
-          {reply.blocks?.map((b, i) => <BlockView key={i} block={b} turn={t} />)}
-          {reply.view && <ViewButton view={reply.view} />}
-          {reply.read.length > 0 && <p className="turn__read"><Icon name="check" /><span>{reply.read.join(". ")}</span></p>}
-          {latest && !!offers?.length && <div className="chips">{offers.map((n) => <button key={n} type="button" className="chip" onClick={() => ask(n)}>{n}</button>)}</div>}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** While it reads: what it is reading, in its own words, and how far it is. */
-function Reading({ steps, step }: { steps: string[]; step: number }) {
-  return (
-    <div className="reading">
-      <svg viewBox="0 0 240 40" aria-hidden="true"><path d="M0 24h34l5-3 5 3h6l6-18 9 30 6-12h34l5-3 5 3h6l6-18 9 30 6-12h34l5-3 5 3h6l6-18 9 30 6-12h23" /></svg>
-      <ul>{(steps.length ? steps : ["Thinking"]).slice(0, step + 1).map((s, i) => <li key={s} data-done={i < step ? "" : undefined}>{i < step ? <Icon name="check" /> : <i />}{s}</li>)}</ul>
+    <div className="reply">
+      {reply.blocks?.map((b, i) => <BlockView key={i} block={b} turn={t} />)}
+      {reply.view && <ViewButton view={reply.view} />}
+      {reply.read.length > 0 && <WorkIndicator done>{reply.read.join(". ")}</WorkIndicator>}
+      {latest && !!offers?.length && <PromptSuggestions layout="chips" label="What to ask next" suggestions={offers.map((prompt) => ({ prompt }))} onPick={ask} />}
     </div>
   );
 }
@@ -107,7 +98,7 @@ function BlockView({ block: b, turn }: { block: Block; turn: Turn }) {
   if (b.kind === "rows") return <div className="answer-card"><ul className="answer-rows">{b.rows.map((r) => <li key={r.id}><RowView row={r} /></li>)}</ul>{b.more && <GoTo className="answer-more" screen={b.more.to.screen} params={b.more.to.params}>{b.more.label}</GoTo>}</div>;
   if (b.kind === "bars") return <div className="answer-card p-4"><BarList title={b.title} valueLabel={b.unit} format={b.money ? inr : num} items={b.items} /></div>;
   if (b.kind === "tiles") return <dl className="tiles">{b.items.map((x) => <div key={x.label} data-tone={x.tone} data-wide={x.wide ? "" : undefined}><dt>{x.tone === "bad" && <Icon name="alert" />}{x.label}</dt><dd>{x.value}</dd></div>)}</dl>;
-  if (b.kind === "figures") return <dl className="figures">{b.items.map((x) => <div key={x.label}><dt>{x.label}</dt><dd className="num">{x.value}</dd>{x.note && <dd>{x.note}</dd>}</div>)}</dl>;
+  if (b.kind === "figures") return <div className="figures">{b.items.map((x) => <StatCard key={x.label} label={x.label} value={x.value} note={x.note} />)}</div>;
   if (b.kind === "slots")
     return (
       <div className="answer-card grid gap-2 p-4">

@@ -19,7 +19,7 @@ dashboards are still in the sidebar for people who want to look around.
 - **It understands while you type.** "book ananya monday 11 am" shows the visit it would prepare before you press Enter. A name it
   does not know, or something your role may not do, shows up there too.
 - **Answers are pictures first:** calendar leaves for a move, gauges for stock, tiles for a patient, and one line for everything that
-  happened to them. Older answers fold to one line.
+  happened to them.
 
 - **Ask about a patient, then keep going.** "Prepare me for my next patient", then "Is she allergic to anything?", "Show her
   vitals". The chat remembers who it is about and shows the name above the message box. Type `@` to pick someone.
@@ -39,6 +39,22 @@ reloading clears them, because they can name patients.
 ![The first page of the hospital owner](docs/assets/dashboard.jpg)
 
 It follows rules in `lib/assistant`. **No AI model is connected.** [Connecting an API](docs/API.md) says how to add one.
+
+## Colour and components
+
+| Colour | Role |
+| --- | --- |
+| `#102A43` Deep Navy | The sidebar, the stage, main buttons, your messages, text |
+| `#087E8B` Teal | Links, icons, the first chart colour, the glow on the stage |
+| `#20BFA9` Mint | Live and now: the day line, the assistant, the page you are on, main buttons in dark mode |
+| `#F4F8FB` Cool White, `#FFFFFF` White | The ground, and the cards on it |
+| `#16A36A`, `#E9A23B`, `#D94B55` | Success, warning, critical: dots, gauges and icon tiles, always beside a word |
+
+All of it is in `styles/theme.css`. Small text in teal, green, amber or red uses a darker step of the same colour, because the brand
+colours alone are below 4.5:1 on white. Dark mode is built from the same navy.
+
+The chat is made of Neev's components: `ChatThread`, `AskComposer`, `AgentSteps`, `ApprovalCard`, `PromptSuggestions`, `StatCard`,
+`BarList`, `WorkIndicator` and `DocumentCanvas` for the record beside it.
 
 ## Sign in
 

@@ -5,14 +5,15 @@
 }
 .nv-shell .nv-sidebar {
   border: 0;
-  background: var(--canvas);
+  background: var(--nv-side-bg);
 }
 .nv-sidebar .nv-sidebar__item {
   border-radius: 10px;
 }
 .nv-sidebar .nv-sidebar__item[aria-current="page"] {
-  background: var(--nv-surface);
-  box-shadow: var(--card-shadow);
+  background: var(--nv-selected);
+  box-shadow: inset 3px 0 0 var(--mint);
+  color: #ffffff;
   font-weight: 550;
 }
 .nv-sidebar .nv-sidebar__item[aria-current="page"] > .nv-icon {
@@ -235,7 +236,7 @@ a.agents-work:hover {
   padding: 0.875rem 1rem;
   border-radius: 14px;
   background: var(--beat);
-  color: #00171d;
+  color: var(--navy);
 }
 .scene__done > .nv-icon {
   width: 1.5rem;

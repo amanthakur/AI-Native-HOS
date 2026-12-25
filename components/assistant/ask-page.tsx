@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, type CSSProperties } from "react";
-import { Button, Icon, Tooltip, useMediaQuery, type IconSource } from "neev";
+import { Button, DocumentCanvas, Icon, PromptSuggestions, Tooltip, useMediaQuery, type IconSource } from "neev";
 import { heartPulse } from "neev/icons";
 import { OldDemoNotice } from "@/components/dashboard/old-demo-notice";
 import { GoTo } from "@/components/ui/go-to";
@@ -41,10 +41,9 @@ export function AskPage() {
         <div className="ask__foot"><Composer compact autoFocus={wide} /></div>
       </section>
       {view && (
-        <aside className="ask__view" aria-label={viewTitle}>
-          <header><h2>{view.kind === "patient" ? "Patient record" : viewTitle}</h2><Button size="icon-sm" variant="ghost" icon="close" aria-label={`Close ${viewTitle}`} onClick={() => show(undefined)} /></header>
-          <div className="ask__scroll" key={`${chat.id}${JSON.stringify(view).slice(0, 80)}`} tabIndex={0} role="region" aria-label={`${viewTitle}, details`}><ViewBody view={view} /></div>
-        </aside>
+        <DocumentCanvas key={`${chat.id}${JSON.stringify(view).slice(0, 80)}`} className="ask__view" title={view.kind === "patient" ? "Patient record" : viewTitle} actions={<Button size="icon-sm" variant="ghost" icon="close" aria-label={`Close ${viewTitle}`} onClick={() => show(undefined)} />}>
+          <ViewBody view={view} />
+        </DocumentCanvas>
       )}
     </div>
   );
@@ -74,7 +73,7 @@ function Start() {
         {b.pulse && <Day pulse={b.pulse} />}
         <div className="stage__in stage__ask">
           <Composer compact start />
-          <div className="chips">{suggestions(c).map((s) => <button key={s} type="button" className="chip chip--dark" onClick={() => ask(s)}>{s}</button>)}</div>
+          <PromptSuggestions layout="chips" suggestions={suggestions(c).map((prompt) => ({ prompt }))} onPick={ask} />
         </div>
       </section>
       {b.decisions.length > 0 && <Ready items={b.decisions} c={c} />}

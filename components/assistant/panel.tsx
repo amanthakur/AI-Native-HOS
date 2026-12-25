@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { expand } from "neev/icons";
-import { Button, Drawer, Icon, useMediaQuery, type IconSource } from "neev";
+import { Button, PromptSuggestions, Drawer, Icon, useMediaQuery, type IconSource } from "neev";
 import { currentRoute } from "@/components/layout/crumbs";
 import { useAsk, useAssistantContext, useOnAskPage } from "@/hooks/use-assistant";
 import { useGo } from "@/hooks/use-session";
@@ -73,7 +73,7 @@ function Panel() {
             <p>I read what your role may see, and prepare the work. You approve before anything changes.</p>
           </div>
           {here && <p className="dock__here"><Icon name="eye" />You are on {route.title}. {here.text}</p>}
-          <ul>{ideas.map((s) => <li key={s}><button type="button" className="idea" onClick={() => ask(s)}><Icon name={iconFor(s)} />{s}<Icon name="arrow-right" /></button></li>)}</ul>
+          <PromptSuggestions suggestions={ideas.map((prompt) => ({ prompt, icon: iconFor(prompt) }))} onPick={ask} />
         </div>
       )}
       <div className="dock__foot">

@@ -5,20 +5,20 @@
   padding: 0 0.75rem 3rem;
 }
 .stage {
-  --lamp: #5cc6dc;
-  --glow: #0f6b7d;
+  --lamp: var(--mint);
+  --glow: var(--teal);
   position: relative;
   isolation: isolate;
   display: grid;
   overflow: clip;
   padding: clamp(1.75rem, 5vh, 3.25rem) 0 clamp(1.5rem, 3.5vh, 2.25rem);
   border-radius: 28px;
-  background: #00252d;
+  background: var(--navy);
   color: var(--on-deep);
 }
-.stage[data-light="morning"] { --lamp: #f2a65a; --glow: #17697a; }
-.stage[data-light="evening"] { --lamp: #ee8a72; --glow: #22597f; }
-.stage[data-light="night"] { --lamp: #7e9bf0; --glow: #1b3f74; }
+.stage[data-light="morning"] { --lamp: var(--warn); }
+.stage[data-light="evening"] { --lamp: var(--crit); --glow: #1f5f86; }
+.stage[data-light="night"] { --lamp: var(--teal); --glow: #1d4f7c; }
 .stage::before,
 .stage::after {
   position: absolute;
@@ -29,8 +29,8 @@
 .stage::before {
   background:
     radial-gradient(42rem 26rem at var(--sun) 46%, color-mix(in srgb, var(--glow) 88%, transparent), transparent 72%),
-    radial-gradient(60rem 30rem at 8% 110%, #003d49, transparent 70%),
-    linear-gradient(180deg, #001c23, #00323c);
+    radial-gradient(60rem 30rem at 8% 110%, #0c4a5e, transparent 70%),
+    linear-gradient(180deg, #0c2136, var(--navy));
 }
 .stage::after {
   background: radial-gradient(17rem 11rem at var(--sun) 50%, color-mix(in srgb, var(--lamp) 40%, transparent), transparent 70%);
@@ -54,7 +54,7 @@
 .stage__link,
 .brief__link {
   border-radius: 0.25em;
-  color: var(--beat);
+  color: #5fe0cd; /* mint, lifted: 9:1 on navy, 3:1 where the light is brightest */
   transition: background var(--nv-dur-fast), box-shadow var(--nv-dur-fast), color var(--nv-dur-fast);
 }
 :is(a.stage__link, a.brief__link)::after {
@@ -67,7 +67,7 @@
 :is(a.stage__link, a.brief__link):hover {
   background: var(--beat);
   box-shadow: 0 0 0 0.12em var(--beat);
-  color: #00252d;
+  color: var(--navy);
 }
 .stage :focus-visible {
   outline-color: var(--beat);
@@ -124,7 +124,7 @@
   border: 0;
   border-radius: 16px;
   background: none;
-  color: #d6f3f9; /* 4.5:1 even where the light is brightest */
+  color: #ffffff; /* 4.5:1 even where the light is brightest */
   font: inherit;
   cursor: pointer;
 }
@@ -143,8 +143,8 @@
   margin-top: -0.375rem;
   padding: 0 0.375rem;
   border-radius: 999px;
-  background: #0c4a57;
-  box-shadow: 0 0 0 3px #00252d;
+  background: #0b5a68;
+  box-shadow: 0 0 0 3px var(--navy);
   color: var(--on-deep);
   font-size: var(--nv-text-sm);
   font-variant-numeric: tabular-nums;
@@ -154,7 +154,7 @@
 }
 .day__beats button[aria-pressed="true"] b {
   background: var(--beat);
-  color: #00252d;
+  color: var(--navy);
 }
 .day__beats small {
   position: absolute;
@@ -190,7 +190,7 @@
   font-weight: 600;
 }
 .day__peek p span {
-  color: #d6f3f9;
+  color: #eaf4f8;
   font-size: var(--nv-text-sm);
 }
 .day__who {
@@ -217,7 +217,7 @@
 }
 .day__who small {
   display: block;
-  color: #d6f3f9;
+  color: #eaf4f8;
   font-size: var(--nv-text-xs);
   font-weight: 400;
 }
@@ -227,7 +227,7 @@
   gap: 0.875rem;
 }
 .stage .nv-ask__box {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--on-deep) 14%, transparent), 0 24px 60px -20px rgb(0 12 16 / 0.75);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--on-deep) 14%, transparent), 0 24px 60px -20px rgb(4 14 25 / 0.75);
 }
 .stage .nv-ask__box:focus-within {
   box-shadow: 0 0 0 2px var(--beat), 0 24px 70px -18px color-mix(in srgb, var(--beat) 38%, transparent);
@@ -242,6 +242,11 @@
   min-height: 2.25rem;
   border-color: transparent;
   background: color-mix(in srgb, var(--on-deep) 11%, transparent);
+}
+/* One mint button on the stage: send. */
+.stage .nv-ask__send:not(:disabled) {
+  background: var(--mint);
+  color: var(--navy);
 }
 /* What it understood, floating over the box so the box never moves. */
 .composer {
@@ -262,7 +267,7 @@
   padding: 0.5rem 0.75rem 0.5rem 0.5rem;
   border-radius: 18px;
   background: var(--nv-surface);
-  box-shadow: 0 0 0 1px var(--nv-line), 0 18px 44px -18px rgb(0 25 31 / 0.45);
+  box-shadow: 0 0 0 1px var(--nv-line), 0 18px 44px -18px rgb(16 42 67 / 0.45);
   color: var(--nv-ink);
   text-align: start;
 }
@@ -358,7 +363,7 @@
   transition: transform var(--nv-dur-fast) var(--nv-ease), box-shadow var(--nv-dur-fast);
 }
 .ready button:hover {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--nv-accent) 45%, transparent), 0 18px 40px -22px rgb(0 41 50 / 0.4);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--nv-accent) 45%, transparent), 0 18px 40px -22px rgb(16 42 67 / 0.4);
   transform: translateY(-2px);
 }
 .ready__icon {
@@ -371,8 +376,8 @@
   background: var(--nv-surface-sunken);
   color: var(--nv-ink-2);
 }
-[data-tone="bad"] > .ready__icon { background: var(--nv-danger-soft); color: var(--nv-danger); }
-[data-tone="warn"] > .ready__icon { background: var(--nv-warning-soft); color: var(--nv-warning); }
+[data-tone="bad"] > .ready__icon { background: var(--crit); color: #ffffff; }
+[data-tone="warn"] > .ready__icon { background: var(--warn); color: var(--navy); }
 .ready strong {
   font-weight: 600;
   text-wrap: balance;
@@ -400,11 +405,11 @@
   overflow: clip;
   padding: 0 0.625rem 0 0.875rem;
   border-radius: 20px;
-  background: radial-gradient(28rem 7rem at 78% 0%, #0f5f70, transparent), linear-gradient(90deg, #00252d, #00323c);
+  background: radial-gradient(28rem 7rem at 78% 0%, #0b6370, transparent), var(--navy);
   color: var(--on-deep);
 }
 .ask__head .mark rect {
-  fill: color-mix(in srgb, var(--beat) 22%, #00252d);
+  fill: color-mix(in srgb, var(--beat) 22%, var(--navy));
 }
 .ask__head .nv-button {
   border-color: transparent;
@@ -420,145 +425,6 @@
 }
 .ask__view {
   border-radius: 20px;
-}
-/* A turn: who asked, then the answer at reading size. */
-.turn__ask {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-.turn__ask p {
-  min-width: 0;
-  flex: 1;
-  margin: 0;
-  color: var(--nv-ink-2);
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.turn__name {
-  display: inline-block;
-  margin-left: 0.375rem;
-  padding: 0 0.5rem;
-  border-radius: 8px;
-  background: var(--nv-accent-soft);
-  color: var(--nv-accent);
-}
-.turn__lead {
-  font: 500 1.375rem/1.36 var(--nv-font-sans);
-  letter-spacing: -0.022em;
-  text-wrap: pretty;
-}
-.turn__lead :is(p, .nv-markdown) {
-  margin: 0;
-  font: inherit;
-  letter-spacing: inherit;
-}
-.turn__lead strong {
-  color: var(--nv-accent);
-  font-weight: 600;
-}
-.dock .turn__lead {
-  font-size: 1.125rem;
-}
-.turn--folded {
-  display: flex;
-  width: 100%;
-  min-height: 3.25rem;
-  box-sizing: border-box;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0.875rem;
-  border: 0;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--nv-surface) 62%, transparent);
-  color: var(--nv-ink);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-.turn--folded:hover {
-  background: var(--nv-surface);
-}
-.turn--folded + .turn--folded {
-  margin-top: 0.375rem;
-}
-.turn--folded > span {
-  display: grid;
-  min-width: 0;
-  flex: 1;
-}
-.turn--folded :is(strong, small) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.turn--folded strong {
-  font-weight: 550;
-}
-.turn--folded small {
-  color: var(--nv-ink-2);
-  font-size: var(--nv-text-sm);
-}
-.turn--folded em {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 0.25rem;
-  color: var(--nv-warning);
-  font-size: var(--nv-text-sm);
-  font-style: normal;
-  font-weight: 500;
-}
-.turn--folded em[data-tone="good"] {
-  color: var(--nv-success);
-}
-.turn--folded > .nv-icon {
-  flex: none;
-  color: var(--nv-ink-3);
-}
-.dock .turn--folded {
-  background: var(--nv-surface-sunken);
-}
-/* Reading: the line runs while the steps tick off. */
-.reading {
-  display: grid;
-  gap: 0.5rem;
-}
-.reading > svg {
-  width: 100%;
-  max-width: 24rem;
-  height: 3rem;
-}
-.reading > svg path {
-  fill: none;
-  stroke: var(--nv-accent);
-  stroke-dasharray: 90 360;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 2;
-}
-.reading ul {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  gap: 0.25rem;
-  color: var(--nv-ink-2);
-  list-style: none;
-}
-.reading li {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.reading li .nv-icon {
-  color: var(--nv-success);
-}
-.reading li i {
-  width: 0.5rem;
-  height: 0.5rem;
-  margin: 0 0.25rem;
-  border-radius: 50%;
-  background: var(--nv-accent);
 }
 /* Answers as pictures. */
 .answer-card {
@@ -577,42 +443,13 @@
 .gauge::after {
   position: absolute;
   border-radius: inherit;
-  background: var(--nv-success);
+  background: var(--ok);
   content: "";
   inset: 0 auto 0 0;
   width: max(0.375rem, calc(var(--level) * 100%));
 }
-.gauge[data-tone="warn"]::after { background: var(--nv-warning); }
-.gauge[data-tone="bad"]::after { background: var(--nv-danger); }
-.figures {
-  display: grid;
-  margin: 0;
-  gap: 0.5rem;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-}
-.figures > div {
-  padding: 0.875rem 1rem;
-  border-radius: 18px;
-  background: var(--nv-surface);
-  box-shadow: var(--card-shadow);
-}
-.dock .figures > div {
-  background: var(--nv-surface-sunken);
-  box-shadow: none;
-}
-.figures dt,
-.figures dd {
-  margin: 0;
-  color: var(--nv-ink-2);
-  font-size: var(--nv-text-sm);
-}
-.figures dd.num {
-  color: var(--nv-ink);
-  font-size: 1.5rem;
-  font-weight: 550;
-  letter-spacing: -0.03em;
-  line-height: 2rem;
-}
+.gauge[data-tone="warn"]::after { background: var(--warn); }
+.gauge[data-tone="bad"]::after { background: var(--crit); }
 .when {
   display: flex;
   align-items: center;
@@ -672,7 +509,7 @@
   align-items: center;
   padding: 1rem;
   border-radius: 18px;
-  background: radial-gradient(18rem 9rem at 100% 0%, #0f5f70, transparent), #00252d;
+  background: radial-gradient(18rem 9rem at 100% 0%, #0b6370, transparent), var(--navy);
   color: var(--on-deep);
   gap: 0.75rem 0.875rem;
   grid-template-columns: auto minmax(0, 1fr);
@@ -701,8 +538,8 @@
   grid-column: 1 / -1;
 }
 .life p[data-on] {
-  background: #ffd9d3;
-  color: #5c1208;
+  background: #fbe6e8;
+  color: #8e1f2a;
 }
 .life p .nv-icon {
   flex: none;
@@ -803,15 +640,6 @@
   .sense {
     animation: arrive 180ms var(--nv-ease) both;
   }
-  .reading path {
-    animation: run 1.5s linear infinite;
-  }
-  .reading li i {
-    animation: blink 900ms ease-in-out infinite alternate;
-  }
-  .turn__answer > .turn__lead {
-    animation-duration: 420ms;
-  }
   .ready li {
     animation: arrive 420ms var(--nv-ease) both;
   }
@@ -824,13 +652,6 @@
 }
 @keyframes appear {
   from { opacity: 0; }
-}
-@keyframes run {
-  from { stroke-dashoffset: 450; }
-  to { stroke-dashoffset: 0; }
-}
-@keyframes blink {
-  to { opacity: 0.3; }
 }
 @media (max-width: 767px) {
   .start {
@@ -869,18 +690,10 @@
   .sense button {
     min-height: 2.75rem;
   }
-  .turn__lead {
-    font-size: 1.25rem;
-  }
 }
 .stage .nv-ask[data-wide] .nv-ask__box {
   min-height: 6.25rem;
   row-gap: 0.25rem;
-}
-/* The newest turn starts at the top, whatever is folded above it. */
-.ask .turn:last-child:not(:first-child) {
-  min-height: calc(100% - 0.5rem);
-  align-content: start;
 }
 /* A plan: the leaf beside its facts. */
 .plan {
@@ -947,4 +760,112 @@
 }
 .stage__words + .stage__ask {
   margin-top: 1.75rem;
+}
+/* The conversation is Neev's ChatThread. These lines set its measure and give the first sentence the weight of an answer. */
+.ask .nv-thread__inner {
+  max-width: 49rem;
+  gap: 1.5rem;
+  padding: 1.25rem 0.5rem 1.5rem;
+}
+.dock .nv-thread__inner {
+  gap: 1.25rem;
+  padding: 0.5rem 1.125rem 1.25rem;
+}
+.nv-msg__bubble {
+  border-bottom-right-radius: 6px;
+}
+.nv-msg__answer .nv-markdown > p:first-child {
+  color: var(--nv-ink);
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.018em;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.nv-msg__answer .nv-markdown > p:first-child strong {
+  color: var(--nv-accent);
+  font-weight: 600;
+}
+.dock .nv-msg__answer .nv-markdown > p:first-child {
+  font-size: 1.0625rem;
+}
+.nv-msg .nv-ai-mark {
+  background: none;
+}
+.reply {
+  display: grid;
+  gap: 0.75rem;
+}
+.reply .nv-prompts button {
+  border-radius: 999px;
+}
+.stage .nv-prompts ul {
+  justify-content: center;
+}
+.stage .nv-prompts button {
+  border-radius: 999px;
+  font-size: var(--nv-text-sm);
+  background: color-mix(in srgb, var(--on-deep) 11%, transparent);
+  box-shadow: none;
+  color: var(--on-deep);
+}
+.stage .nv-prompts button:hover {
+  background: color-mix(in srgb, var(--on-deep) 20%, transparent);
+}
+.figures {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+}
+/* The record beside the chat is Neev's DocumentCanvas, with the page set edge to edge. */
+.ask .ask__view.nv-canvas {
+  background: var(--nv-surface);
+}
+.ask__view .nv-canvas__title {
+  flex: 1;
+}
+.ask__view .nv-canvas__scroll {
+  padding: 0.25rem 1.25rem 1.5rem;
+}
+.ask__view .nv-canvas__page {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: var(--nv-font-body);
+}
+@media (max-width: 767px) {
+  .stage .nv-prompts ul {
+    flex-wrap: nowrap;
+    justify-content: start;
+    overflow-x: auto;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    scrollbar-width: none;
+  }
+  .stage .nv-prompts li {
+    flex: none;
+  }
+  .nv-msg {
+    gap: 0;
+  }
+  .nv-msg__avatar {
+    display: none;
+  }
+}
+/* The way back to the end stays clear of the approve buttons, which start at the left. */
+.nv-thread .nv-thread__jump {
+  right: 0.75rem;
+  left: auto;
+  translate: none;
+}
+@media (max-width: 767px) {
+  .ask .nv-thread__inner {
+    gap: 0.875rem;
+  }
+  .nv-msg__name {
+    display: none;
+  }
 }

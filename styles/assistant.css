@@ -14,7 +14,7 @@
   stroke-width: 2;
 }
 .dark .mark rect {
-  fill: #004957;
+  fill: #0c4a5e;
 }
 @media (prefers-reduced-motion: no-preference) {
   .mark[data-busy] path {
@@ -49,14 +49,6 @@ button.chip:hover {
 }
 button.chip:active {
   transform: scale(0.97);
-}
-.chip--dark {
-  border-color: color-mix(in srgb, var(--on-deep-2) 34%, transparent);
-  background: transparent;
-  color: var(--on-deep);
-}
-button.chip--dark:hover {
-  background: color-mix(in srgb, var(--on-deep) 12%, transparent);
 }
 /* The briefing. The one bold surface on a page. */
 .brief {
@@ -101,7 +93,7 @@ button.chip--dark:hover {
 .brief__actions .nv-button:last-child,
 .brief__actions button:last-child {
   background: var(--on-deep);
-  color: #002932;
+  color: var(--navy);
 }
 .brief__ask {
   display: grid;
@@ -223,7 +215,7 @@ button.chip--dark:hover {
   flex-direction: column;
   border-radius: 22px;
   background: var(--nv-surface);
-  box-shadow: var(--card-shadow), 0 24px 60px -32px rgb(0 41 50 / 0.4);
+  box-shadow: var(--card-shadow), 0 24px 60px -32px rgb(16 42 67 / 0.4);
 }
 @media (prefers-reduced-motion: no-preference) {
   .dock:not(.dock--sheet) {
@@ -288,70 +280,8 @@ button.chip--dark:hover {
   padding: 0;
   list-style: none;
 }
-.idea {
-  display: flex;
-  width: 100%;
-  min-height: 2.75rem;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0 0.625rem;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-  color: var(--nv-ink);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-.idea:hover {
-  background: var(--nv-surface-sunken);
-}
-.idea > .nv-icon {
-  flex: none;
-  color: var(--nv-accent);
-}
-.idea > .nv-icon:last-child {
-  margin-left: auto;
-  color: var(--nv-ink-3);
-}
 .dock__foot {
   padding: 0.75rem;
-}
-.thread-log {
-  overflow: auto;
-  flex: 1;
-  padding: 0.25rem 1.125rem 1rem;
-}
-.turn {
-  display: grid;
-  gap: 0.875rem;
-}
-.turn + .turn {
-  margin-top: 1.75rem;
-}
-.turn__answer {
-  display: grid;
-  min-width: 0;
-  gap: 0.75rem;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .turn__answer > * {
-    animation: arrive 320ms var(--nv-ease) both;
-  }
-  .turn__answer > :nth-child(3) { animation-delay: 60ms; }
-  .turn__answer > :nth-child(n + 4) { animation-delay: 120ms; }
-}
-.turn__read {
-  display: flex;
-  gap: 0.375rem;
-  margin: 0;
-  color: var(--nv-ink-3);
-  font-size: var(--nv-text-sm);
-}
-.turn__read .nv-icon {
-  flex: none;
-  margin-top: 0.125rem;
-  color: var(--nv-success);
 }
 .answer-card {
   overflow: hidden;

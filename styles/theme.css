@@ -1,60 +1,175 @@
-/* Hospital OS on Neev. Only tokens change here: the accent becomes teal, large corners become 14px, and
-   the chart colours start from the accent. Contrast and colour-blind separation were checked for each. */
+/* Hospital OS on Neev, in the hospital's own colours. Only tokens change here.
+
+   The eight brand colours and the job of each:
+   --navy   #102a43  Primary. The frame, the stage, main buttons, headings and text.
+   --teal   #087e8b  Secondary. Links, icons, the chosen thing, the first chart colour.
+   --mint   #20bfa9  Accent. Live and now: the day line, the assistant, focus on navy. 2.3:1 on white, so never text there.
+   --cool   #f4f8fb  The ground.   --nv-surface #ffffff  Cards.
+   --ok     #16a36a  --warn #e9a23b  --crit #d94b55  Status, for dots, gauges and fills.
+
+   Small text needs 4.5:1. Where a brand colour falls short, the text token is a darker step of the same hue. */
 :root {
-  --nv-accent: #00687a; /* cyan 700, 6.4:1 on white */
-  --nv-accent-soft: #e6f5f9;
-  --nv-primary: #00687a;
-  --nv-primary-hover: #005d6d;
-  --nv-primary-container: #d5f1f8;
-  --nv-on-primary-container: #00414d;
-  --canvas: #edf3f4; /* the desk that cards lie on */
+  --navy: #102a43;
+  --teal: #087e8b;
+  --mint: #20bfa9;
+  --cool: #f4f8fb;
+  --ok: #16a36a;
+  --warn: #e9a23b;
+  --crit: #d94b55;
+
+  --canvas: var(--cool);
   --card-radius: 18px;
-  --card-shadow: 0 0 0 1px rgb(0 65 77 / 0.05), 0 1px 2px rgb(0 41 50 / 0.04), 0 8px 24px -16px rgb(0 41 50 / 0.14);
-  --deep: #00313b; /* the briefing: theatre green, between cyan 900 and 950 */
-  --deep-2: #004a58;
-  --on-deep: #effbfd; /* 13.6:1 on --deep */
-  --on-deep-2: #a9dbe6; /* 9.3:1 on --deep, 6.6:1 on --deep-2 */
-  --beat: #77d0e6;
-  --nv-surface-sunken: #f3f7f8;
-  --nv-line: #e3eaec;
-  --nv-line-strong: #d0dadd;
+  --card-shadow: 0 0 0 1px rgb(16 42 67 / 0.06), 0 1px 2px rgb(16 42 67 / 0.04), 0 10px 28px -18px rgb(16 42 67 / 0.2);
+  --deep: var(--navy);
+  --deep-2: #0c5265; /* navy on its way to teal */
+  --on-deep: #f4f8fb; /* 13.7:1 on navy */
+  --on-deep-2: #b9cfe0; /* 9:1 on navy */
+  --beat: var(--mint); /* 6.3:1 on navy */
+
+  --nv-ink: var(--navy); /* 14.6:1 on white */
+  --nv-ink-2: #486581; /* 5.7:1 on the ground */
+  --nv-ink-3: #55708a; /* 4.8:1 on the ground */
+  --nv-surface-2: #eef4f8;
+  --nv-surface-sunken: #f1f6fa;
+  --nv-surface-hover: #f1f6fa;
+  --nv-surface-pressed: #e0e9f0;
+  --nv-raised-hover: #f7fafc;
+  --nv-raised-pressed: #eef4f8;
+  --nv-overlay-hover: #eef4f8;
+  --nv-overlay-pressed: #e0e9f0;
+  --nv-line: #e1e9f0;
+  --nv-line-strong: #cbd8e3;
+  --nv-control-line: #7b93a8;
+  --nv-field-line: #b6c6d4;
+  --nv-hover: rgb(16 42 67 / 0.045);
+  --nv-selected: rgb(8 126 139 / 0.1);
+  --nv-scrim: rgb(16 42 67 / 0.45);
+
+  --nv-fill: var(--navy);
+  --nv-fill-ink: #ffffff;
+  --nv-fill-hover: #1d4163;
+  --nv-accent: #07717d; /* teal for text: 5.8:1 on white, 5:1 on its own tint */
+  --nv-accent-ink: #ffffff;
+  --nv-accent-soft: #e3f3f4;
+  --nv-primary: var(--teal);
+  --nv-on-primary: #ffffff;
+  --nv-primary-hover: #06656f;
+  --nv-primary-container: #d8f0ee;
+  --nv-on-primary-container: #0b4a56;
+  --nv-secondary: var(--navy);
+  --nv-secondary-hover: #1d4163;
+  --nv-secondary-container: #e0e9f0;
+  --nv-on-secondary-container: var(--navy);
+
+  --nv-success: #0c7049;
+  --nv-success-soft: #e2f5ec;
+  --nv-warning: #8a5608;
+  --nv-warning-soft: #fcf1df;
+  --nv-danger: #b92f3a;
+  --nv-danger-soft: #fbe6e8;
+  --nv-info: #2b5f8f;
+  --nv-info-soft: #e5eff8;
+  --nv-rating: var(--warn);
+
+  --nv-bubble: var(--navy);
+  --nv-bubble-ink: #ffffff;
   --nv-radius-lg: 14px;
   --nv-radius-xl: 14px;
-  --nv-chart-1: #008ba3;
-  --nv-chart-2: #bf5c00;
-  --nv-chart-3: #5866d3;
-  --nv-chart-4: #638e00;
-  --nv-chart-5: #c95290;
+  /* Charts start from teal. Neighbours stay apart for colour-blind readers. */
+  --nv-chart-1: var(--teal);
+  --nv-chart-2: #d08319;
+  --nv-chart-3: #3d6fb6;
+  --nv-chart-4: var(--crit);
+  --nv-chart-5: #7a5bb5;
+  --nv-chart-rest: #cbd8e3;
 }
 .dark {
-  --canvas: #0a1012;
-  --card-shadow: 0 0 0 1px rgb(180 225 235 / 0.07);
-  --deep: #002932;
-  --deep-2: #003b47;
-  --nv-bg: #0a1012;
-  --nv-surface: #131b1e;
-  --nv-surface-raised: #182226;
-  --nv-surface-hover: #182226;
-  --nv-surface-2: #1b272b;
-  --nv-surface-overlay: #182226;
-  --nv-surface-pressed: #223035;
-  --nv-surface-sunken: #0e1517;
-  --nv-line: #223035;
-  --nv-line-strong: #33444a;
-  --nv-accent: #77d0e6; /* cyan 300 */
-  --nv-accent-ink: #00171d;
-  --nv-accent-soft: #11303a;
-  --nv-primary: #77d0e6;
-  --nv-on-primary: #00171d;
-  --nv-primary-hover: #92daec;
-  --nv-primary-container: #004957;
-  --nv-on-primary-container: #d5f1f8;
-  --nv-chart-1: #0098b1;
-  --nv-chart-2: #d06500;
-  --nv-chart-3: #6b7ceb;
-  --nv-chart-4: #6e9e00;
-  --nv-chart-5: #d9609e;
+  --canvas: #0a1a2a;
+  --card-shadow: 0 0 0 1px rgb(185 207 224 / 0.09);
+  --deep-2: #0c4a5e;
+  --nv-bg: #0a1a2a;
+  --nv-surface: #102a43;
+  --nv-surface-raised: #153450;
+  --nv-surface-overlay: #153450;
+  --nv-surface-2: #183957;
+  --nv-surface-hover: #153450;
+  --nv-surface-pressed: #1f4566;
+  --nv-surface-sunken: #0c2136;
+  --nv-raised-hover: #1a3d5c;
+  --nv-raised-pressed: #1f4566;
+  --nv-overlay-hover: #1c4161;
+  --nv-overlay-pressed: #23496c;
+  --nv-ink: #f4f8fb;
+  --nv-ink-2: #b9cfe0;
+  --nv-ink-3: #97b0c5;
+  --nv-line: #1d3c58;
+  --nv-line-strong: #2e5273;
+  --nv-control-line: #7793ab;
+  --nv-field-line: #3d6384;
+  --nv-hover: rgb(185 207 224 / 0.08);
+  --nv-selected: rgb(32 191 169 / 0.16);
+  --nv-scrim: rgb(3 10 18 / 0.62);
+  --nv-seg-on: #2a5578;
+  --nv-glass: rgb(16 42 67 / 0.82);
+  --nv-fill: var(--mint);
+  --nv-fill-ink: #0a1a2a;
+  --nv-fill-hover: #4fd1be;
+  --nv-accent: #35cbb6;
+  --nv-accent-ink: #0a1a2a;
+  --nv-accent-soft: #113f50;
+  --nv-primary: var(--mint);
+  --nv-on-primary: #0a1a2a;
+  --nv-primary-hover: #4fd1be;
+  --nv-primary-container: #0c4a5e;
+  --nv-on-primary-container: #d8f5f0;
+  --nv-secondary: #b9cfe0;
+  --nv-on-secondary: #0a1a2a;
+  --nv-secondary-container: #1f4566;
+  --nv-on-secondary-container: #f4f8fb;
+  --nv-success: #4ecb97;
+  --nv-success-soft: #113f44;
+  --nv-warning: #f3bc6b;
+  --nv-warning-soft: #38373a;
+  --nv-danger: #f5959c;
+  --nv-danger-soft: #3b2a42;
+  --nv-info: #9cc4ea;
+  --nv-info-soft: #1a4064;
+  --nv-bubble: #0b6370;
+  --nv-chart-1: #1fa7ab;
+  --nv-chart-2: #e0962c;
+  --nv-chart-3: #6b9be0;
+  --nv-chart-4: #e56c75;
+  --nv-chart-5: #a78be0;
+  --nv-chart-rest: #2e5273;
 }
+/* The sidebar is the navy frame on every page. Its tokens are the dark ones, whatever the page is. */
+.nv-shell .nv-sidebar,
+.nv-sidebar-drawer {
+  --nv-side-bg: var(--navy);
+  --nv-surface: rgb(244 248 251 / 0.1);
+  --nv-surface-hover: rgb(244 248 251 / 0.16);
+  --nv-surface-sunken: rgb(244 248 251 / 0.07);
+  --nv-hover: rgb(244 248 251 / 0.08);
+  --nv-selected: rgb(32 191 169 / 0.18);
+  --nv-ink: #ffffff;
+  --nv-ink-2: #c6d7e5;
+  --nv-ink-3: #a3bacd;
+  --nv-line: rgb(244 248 251 / 0.12);
+  --nv-line-strong: rgb(244 248 251 / 0.2);
+  --nv-accent: var(--mint);
+  --nv-accent-ink: var(--navy);
+  --nv-surface-2: rgb(244 248 251 / 0.16);
+  --nv-focus-ring: 0 0 0 2px var(--navy), 0 0 0 4px var(--mint);
+  --card-shadow: none;
+  color: var(--nv-ink);
+}
+.dark :is(.nv-shell .nv-sidebar, .nv-sidebar-drawer) {
+  --nv-side-bg: #0c2136;
+}
+/* Status dots carry the brand's own status colours. The word beside them carries the meaning. */
+.nv-lozenge[data-tone="success"]:not([data-bold]) { --tone: var(--ok); }
+.nv-lozenge[data-tone="warning"]:not([data-bold]) { --tone: var(--warn); }
+.nv-lozenge[data-tone="danger"]:not([data-bold]) { --tone: var(--crit); }
 body {
   margin: 0;
   background: var(--canvas);
