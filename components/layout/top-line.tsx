@@ -113,7 +113,7 @@ function useBell(session: Session, close: () => void): { items: NotificationItem
 function Bell({ session, close }: { session: Session; close: () => void }) {
   const { items, read } = useBell(session, close);
   return (
-    <div className="w-[min(23rem,calc(100vw-2rem))]">
+    <div className="w-[min(22rem,calc(100vw-3rem))]">
       <NotificationList items={items} onOpen={read} onMarkAllRead={() => items.filter((n) => n.unread).forEach((n) => read(n.id))} />
     </div>
   );
@@ -150,13 +150,13 @@ function Account({ session, onSwitch }: { session: Session; onSwitch?: () => voi
       {(close) => {
         const then = (run: () => void) => () => { close(); run(); };
         return (
-          <div className="grid w-64 gap-3 p-2">
+          <div className="grid w-max min-w-64 max-w-full gap-3 py-1">
             <div className="grid px-2 pt-1">
               <strong className="font-medium">{user.name}</strong>
               <span className="text-sm text-ink-3">{session.roleName}</span>
             </div>
             {base !== "super_admin" && base !== "patient" && <div className="px-2 min-[761px]:hidden"><BranchSelect session={session} /></div>}
-            <div className="px-2"><ThemeToggle showLabels /></div>
+            <div className="account__theme px-2 max-[359px]:px-0"><ThemeToggle showLabels /></div>
             <MenuSection>
               {onSwitch && <MenuItem icon="refresh" onClick={then(onSwitch)}>Switch hospital</MenuItem>}
               {session.can("settings.view") && <MenuItem icon="settings" onClick={then(() => go("settings"))}>Hospital settings</MenuItem>}
