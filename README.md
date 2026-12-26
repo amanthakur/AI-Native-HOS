@@ -64,6 +64,9 @@ X-rays, laboratory reports, ECG, letters, medicines taken now and before, and pr
   through it.
 - **Films** can be zoomed, moved, made lighter, turned black on white, and compared with an earlier one of the same part.
 - **Print or save PDF** gives one A4 page.
+- **Reports from other labs.** A patient adds a PDF, photo or video from the dashboard or My Records, with the lab, the date and a
+  note. The doctor finds it under **New from your patients**, and the patient sees who opened it. The files stay in the browser
+  they were added in, so use sample files only.
 - **Who sees it.** Patients see their own file, doctors their own patients, nurses the ones assigned to them. Owners,
   administrators and the front desk have no Records tab. Bills need the billing permission, which doctors do not hold. When
   staff open a file, the audit log records its number.

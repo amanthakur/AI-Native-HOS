@@ -25,7 +25,7 @@ const newest = (a: { date: string }, b: { date: string }) => b.date.localeCompar
 
 export function recordsOf({ patient, notes = [], invoices = [], doctors }: { patient?: Patient; notes?: ConsultationNote[]; invoices?: Invoice[]; doctors: Pick<Doctor, "id" | "name">[] }): RecordFile[] {
   return [
-    ...(patient?.documents ?? []).map((d): RecordFile => ({ id: d.id, kind: d.kind === "X-ray" || d.kind === "Image" ? "scan" : "report", title: d.name, date: d.uploadedOn, detail: d.kind, document: d })),
+    ...(patient?.documents ?? []).map((d): RecordFile => ({ id: d.id, kind: d.scan || d.kind === "X-ray" || d.kind === "Image" ? "scan" : "report", title: d.name, date: d.testedOn ?? d.uploadedOn, detail: d.lab ? `${d.lab}, ${d.kind}` : d.kind, document: d })),
     ...notes.filter((n) => n.medicines.length).map((n): RecordFile => ({ id: `RX-${n.id}`, kind: "prescription", title: "Prescription", date: day(n.at), detail: `${doctors.find((d) => d.id === n.doctorId)?.name ?? "A doctor"}, ${plural(n.medicines.length, "medicine")}`, note: n })),
     ...invoices.map((i): RecordFile => ({ id: i.id, kind: "bill", title: `Bill: ${i.items.at(-1)?.description ?? i.id}`, date: i.date, detail: !invoiceDue(i) ? `${inr(invoiceTotal(i))}, paid` : invoiceDue(i) === invoiceTotal(i) ? `${inr(invoiceDue(i))} to pay` : `${inr(invoiceTotal(i))}, ${inr(invoiceDue(i))} to pay`, invoice: i })),
   ].sort(newest);
@@ -91,6 +91,3 @@ export function labRows(d: PatientDocument, female: boolean): LabRow[] {
       return [];
   }
 }
-
-/** Files added in this visit, kept in memory so they can be opened until the page reloads. */
-export const openedHere = new Map<string, { url: string; pdf: boolean }>();

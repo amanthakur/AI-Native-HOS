@@ -1,11 +1,13 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useController, useFormContext, useWatch } from "react-hook-form";
 import { Avatar, Button, EmptyState, Icon, SectionMessage, Tabs, TabsList, TabsPanel, TabsTrigger, Textarea, toast, useConfirm } from "neev";
 import { Home } from "@/components/home/home";
 import { RescheduleDialog } from "@/components/appointments/appointment-dialogs";
 import { SlotPicker } from "@/components/appointments/slot-picker";
+import { OtherLabs } from "@/components/records/from-patient";
 import { RecordLibrary } from "@/components/records/library";
 import { ChatMessages } from "@/components/inbox/chat-messages";
 import { AreaField, DateField, FormGrid, PhoneField, SchemaForm, SelectField, TextField, toOptions } from "@/components/ui/form";
@@ -45,6 +47,7 @@ export function PortalDashboard() {
   return (
     <Home actions={<Button variant="primary" icon="plus" onClick={() => go("portal-book")}>Book a visit</Button>}>
       {upcoming[0] ? <NextVisit visit={upcoming[0]} /> : <div className="panel"><EmptyState icon="calendar" title="No visit booked" description="Choose a department, a doctor and a time that suits you." action={<Button variant="primary" onClick={() => go("portal-book")}>Book a visit</Button>} /></div>}
+      <OtherLabs patient={me} />
       <Kpis columns={3} items={[
         { label: "Upcoming visits", value: upcoming.length, note: <GoTo className="font-medium text-accent no-underline hover:text-ink" screen="portal-appointments">See all</GoTo> },
         { label: "Balance due", value: inr(due), note: <GoTo className="font-medium text-accent no-underline hover:text-ink" screen="portal-bills">{due ? "See my bills" : "Nothing to pay"}</GoTo>, tone: undefined },
@@ -220,8 +223,9 @@ function Prescriptions({ limit }: { limit: number }) {
 /** The patient's whole file: X-rays, reports, medicines, prescriptions and bills. */
 export function PortalDocuments() {
   const me = useMe();
+  const adding = useSearchParams().get("add") === "1";
   if (!me) return <NoRecord />;
-  return <Page title="My Records" description="Your X-rays, reports, medicines, prescriptions and bills. Press one to open it."><RecordLibrary patient={me} /></Page>;
+  return <Page title="My Records" description="Your X-rays, reports, medicines, prescriptions and bills, and what you add from other labs."><RecordLibrary patient={me} adding={adding} /></Page>;
 }
 
 export function PortalBills() {

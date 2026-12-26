@@ -1,22 +1,23 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { Button, EmptyState, FileUploader, Icon, Lozenge, toast } from "neev";
+import { useEffect, useState, type ReactNode } from "react";
+import { Button, EmptyState, Icon, Lozenge, toast } from "neev";
 import { fileChart, film, pill, receipt } from "neev/icons";
 import { useList } from "@/hooks/use-data";
 import { useSession } from "@/hooks/use-session";
-import { api, audit } from "@/lib/api";
-import { medicinesOf, openedHere, recordsOf, type FileKind, type MedicineLine, type RecordFile } from "@/lib/records";
-import { today } from "@/lib/utils/dates";
-import { fmtDate, plural } from "@/lib/utils/format";
+import { audit } from "@/lib/api";
+import { medicinesOf, recordsOf, type FileKind, type MedicineLine, type RecordFile } from "@/lib/records";
+import { markSeen, removable, removeReport } from "@/lib/services/records";
+import { fmtDate } from "@/lib/utils/format";
 import type { Patient } from "@/types";
+import { AddReport } from "./add-report";
 import { RecordViewer, Thumb } from "./viewer";
 
-type Shown = "all" | FileKind | "medicines";
-const NAMES: [Shown, string, typeof film | undefined][] = [["all", "Everything", undefined], ["scan", "X-rays", film], ["report", "Reports", fileChart], ["medicines", "Medicines", pill], ["prescription", "Prescriptions", undefined], ["bill", "Bills", receipt]];
+type Shown = "all" | FileKind | "medicines" | "added";
+const NAMES: [Shown, string, typeof film | undefined][] = [["all", "Everything", undefined], ["scan", "X-rays", film], ["report", "Reports", fileChart], ["medicines", "Medicines", pill], ["prescription", "Prescriptions", undefined], ["bill", "Bills", receipt], ["added", "Added", undefined]];
 
 /** Everything on file for one patient. The patient sees their own bills here too; clinical staff see them only with permission. */
-export function RecordLibrary({ patient: p, manage, only }: { patient: Patient; manage?: boolean; only?: FileKind }) {
+export function RecordLibrary({ patient: p, only, start, adding: startAdding }: { patient: Patient; only?: FileKind; /** A file to open at once. */ start?: string; adding?: boolean }) {
   const session = useSession();
   const doctors = useList("doctors");
   const own = session?.base === "patient";
@@ -25,22 +26,27 @@ export function RecordLibrary({ patient: p, manage, only }: { patient: Patient; 
   const files = recordsOf({ patient: p, notes, invoices, doctors }).filter((f) => !only || f.kind === only);
   const medicines = medicinesOf(p, notes, doctors);
   const [shown, setShown] = useState<Shown>("all");
-  const [open, setOpen] = useState<string>();
-  const list = shown === "all" ? files : files.filter((f) => f.kind === shown);
+  const [open, setOpen] = useState(start);
+  const [adding, setAdding] = useState(startAdding ?? false);
+  const mayAdd = !only && (own ? session.can("portal.add_reports") : session?.can("patients.view_medical_history"));
+  // A file opened by a link counts as opened too.
+  useEffect(() => { if (start && !own) { void audit("Opened a patient file", start, "Access"); void markSeen(p.id, start); } }, [start, own, p.id]);
+  const inside = (f: RecordFile, k: Shown) => (k === "added" ? f.document?.from === "patient" : f.kind === k);
+  const list = shown === "all" ? files : files.filter((f) => inside(f, shown));
   const show = (id: string) => {
     // Staff who look at a patient's file leave a trace. Only the file's number is written down.
-    if (!own && id !== open) void audit("Opened a patient file", id, "Access");
+    if (!own && id !== open) { void audit("Opened a patient file", id, "Access"); void markSeen(p.id, id); }
     setOpen(id);
   };
-  const count = (k: Shown) => (k === "all" ? files.length : k === "medicines" ? medicines.length : files.filter((f) => f.kind === k).length);
+  const count = (k: Shown) => (k === "all" ? files.length : k === "medicines" ? medicines.length : files.filter((f) => inside(f, k)).length);
   const years = [...new Set(list.map((f) => f.date.slice(0, 4)))];
 
   return (
     <div className="library">
       {!only && (
-        <div className="library__kinds" role="group" aria-label="Show">
-          {NAMES.filter(([k]) => count(k) > 0).map(([k, label, icon]) => <button key={k} type="button" aria-pressed={shown === k} onClick={() => setShown(k)}>{icon && <Icon name={icon} />}{label}<span className="num">{count(k)}</span></button>)}
-        </div>
+        <div className="library__top"><div className="library__kinds" role="group" aria-label="Show">
+          {NAMES.filter(([k]) => count(k) > 0).map(([k, label, icon]) => <button key={k} type="button" aria-pressed={shown === k} onClick={() => setShown(k)}>{icon && <Icon name={icon} />}{k === "added" ? (own ? "Added by me" : "Added by patient") : label}<span className="num">{count(k)}</span></button>)}
+        </div>{mayAdd && <Button variant={own ? "primary" : "secondary"} icon="plus" onClick={() => setAdding(true)}>Add a report</Button>}</div>
       )}
       {shown === "medicines" ? <Medicines list={medicines} own={own} /> : list.length ? years.map((y) => (
         <section key={y} className="library__year" aria-label={y}>
@@ -48,18 +54,23 @@ export function RecordLibrary({ patient: p, manage, only }: { patient: Patient; 
           <ul>
             {list.filter((f) => f.date.startsWith(y)).map((f) => (
               <li key={f.id}>
-                <button type="button" onClick={() => show(f.id)}><Thumb file={f} patient={p} /><strong>{f.title}</strong><span>{fmtDate(f.date)}</span><small>{f.detail}</small></button>
-                {/* Reports from the hospital stay. Only a file that somebody added by hand can be taken off again. */}
-                {manage && f.document && !f.document.sample && <Remove patient={p} file={f} />}
+                <button type="button" onClick={() => show(f.id)}><Thumb file={f} patient={p} /><strong>{f.title}</strong><span>{fmtDate(f.date)}</span><small>{f.detail}</small>{f.document?.from === "patient" && <Source own={own} file={f} />}</button>
+                {mayAdd && f.document && removable(f.document, own) && <Remove patient={p} file={f} />}
               </li>
             ))}
           </ul>
         </section>
-      )) : <div className="panel"><EmptyState icon="doc" title="Nothing on file yet" description={own ? "Reports, X-rays, prescriptions and bills appear here when the hospital adds them." : "Add a report or a picture below."} /></div>}
-      {manage && <Add patient={p} />}
-      {open && list.some((f) => f.id === open) && <RecordViewer files={list} id={open} patient={p} onSelect={show} onClose={() => setOpen(undefined)} />}
+      )) : <div className="panel"><EmptyState icon="doc" title="Nothing on file yet" description={"Reports appear here when the hospital or the patient adds them."} /></div>}
+      {adding && <AddReport patientId={p.id} own={own} onClose={() => setAdding(false)} />}
+      {open && list.some((f) => f.id === open) && <RecordViewer files={list} id={open} patient={p} onSelect={show} onClose={() => { setOpen(undefined); if (start) window.history.replaceState(null, "", window.location.href.replace(/&file=[^&]*/, "")); }} />}
     </div>
   );
+}
+
+/** Where a file came from and whether anyone has looked at it. */
+function Source({ own, file: f }: { own: boolean; file: RecordFile }) {
+  const seen = f.document!.seen;
+  return <span className="library__from">{own ? <Lozenge tone={seen ? "success" : "neutral"}>{seen ? `Opened by ${seen.by}` : "Not opened yet"}</Lozenge> : <Lozenge tone={seen ? "neutral" : "info"}>{seen ? "From patient" : "New from patient"}</Lozenge>}</span>;
 }
 
 function Medicines({ list, own }: { list: MedicineLine[]; own: boolean }) {
@@ -79,19 +90,8 @@ function Medicines({ list, own }: { list: MedicineLine[]; own: boolean }) {
 
 function Remove({ patient: p, file: f }: { patient: Patient; file: RecordFile }) {
   const remove = async () => {
-    const before = p.documents;
-    await api.patients.update(p.id, { documents: before.filter((x) => x.id !== f.id) });
-    toast(`Deleted ${f.title}`, { action: { label: "Undo", onClick: () => void api.patients.update(p.id, { documents: before }) } });
+    const undo = await removeReport(p.id, f.document!);
+    toast(`Removed ${f.title}`, { action: { label: "Undo", onClick: () => void undo() } });
   };
-  return <Button className="library__remove" size="icon-sm" variant="ghost" icon="trash" aria-label={`Delete ${f.title}, ${fmtDate(f.date)}`} onClick={() => void remove()} />;
-}
-
-function Add({ patient: p }: { patient: Patient }) {
-  const add = async (files: File[]) => {
-    const added = files.map((f, i) => ({ id: `D-${Date.now()}-${i}`, name: f.name, kind: f.type.startsWith("image/") ? "Image" : "Document", size: f.size, uploadedOn: today() }));
-    await api.patients.update(p.id, { documents: [...added, ...p.documents] });
-    added.forEach((d, i) => openedHere.set(d.id, { url: URL.createObjectURL(files[i]), pdf: files[i].type === "application/pdf" }));
-    toast.success(`Added ${plural(files.length, "file")}`, { description: "You can open it until you reload the page. The demo keeps only its name." });
-  };
-  return <FileUploader label="Add a report or picture" files={[]} onAdd={add} accept="image/*,.pdf" maxSize={10 * 1024 * 1024} multiple hint="PDF or images, up to 10 MB. Files never leave this browser." />;
+  return <Button className="library__remove" size="icon-sm" variant="ghost" icon="trash" aria-label={`Remove ${f.title}, ${fmtDate(f.date)}`} onClick={() => void remove()} />;
 }

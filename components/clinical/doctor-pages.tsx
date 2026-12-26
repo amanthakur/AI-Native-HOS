@@ -7,6 +7,7 @@ import { VisitRows } from "@/components/appointments/visit-rows";
 import { DayBoard } from "@/components/dashboard/day-board";
 import { Leave, NextDays, Schedule } from "@/components/doctors/doctor-profile";
 import { todayStatus } from "@/components/doctors/doctors-page";
+import { NewFromPatients } from "@/components/records/from-patient";
 import { GoTo } from "@/components/ui/go-to";
 import { Kpis, Page, Person, Section } from "@/components/ui/layout";
 import { StatusBadge } from "@/components/ui/status";
@@ -44,6 +45,7 @@ export function DoctorDashboard() {
         { label: "Completed today", value: num(done.length) },
         { label: "Follow-ups to arrange", value: num(followUps.length), note: `${followUps.filter((f) => f.dueOn < today()).length} overdue`, tone: followUps.some((f) => f.dueOn < today()) ? "bad" : undefined },
       ]} />
+      <NewFromPatients />
       <Section title="My day" action={<GoTo screen="calendar">Open my calendar</GoTo>}><DayBoard doctors={[me]} /></Section>
       <div className="grid gap-8 xl:grid-cols-2">
         <Section title="Today’s visits" description="Those who checked in come with a note button" action={<GoTo screen="appointments">All my appointments</GoTo>}>

@@ -18,7 +18,7 @@ import type { Appointment, Product } from "@/types";
 import type { AssistantContext } from "./context";
 import { answerPending, factsInstead, SKILLS } from "./skills";
 export { patientBrief };
-import { byTime, dayName, findPerson, live, parseDate, patientBrief, patientRow, readTime, visitRow, whoIs, type Intent } from "./shared";
+import { byTime, dayName, findPerson, live, parseDate, patientBrief, patientRow, readTime, taken, visitRow, whoIs, type Intent } from "./shared";
 import type { Memory, Proposal, Reply, Row } from "./types";
 
 // The assistant of the demo. It is a set of rules, not a language model: it finds what a message asks for, reads the
@@ -229,6 +229,10 @@ const INTENTS: Intent[] = [
     },
   },
   {
+    id: "add-report", needs: ["portal.add_reports"], test: /\b(add|upload|send|share|attach|give)\b.*\b(reports?|files?|pdf|photos?|pictures?|images?|videos?|x-?rays?|scans?|tests?|results?|documents?)\b/i,
+    run: () => ({ text: "You can add a PDF, a photo or a video from any lab. Your doctors here can then open it.", read: [], blocks: [{ kind: "rows", rows: [{ id: "add", title: "Add a report", detail: "PDF, photo or video", to: { screen: "portal-documents", params: { add: "1" } } }] }] }),
+  },
+  {
     id: "my-bills", needs: ["portal.view"], test: /\b(bills?|pay|due|owe|invoices?)\b/i,
     run: (_t, c) => {
       const open = c.list("invoices").filter((i) => invoiceDue(i) > 0);
@@ -347,13 +351,13 @@ function book(text: string, c: AssistantContext, memory: Memory): Reply {
     const free = freeSlots(d, from, busy).map((s) => s.time);
     const asked = readTime(text, free);
     const hit = asked ? { date: from, time: asked } : /morning/i.test(text) ? free.filter((t) => t < "12:00").map((time) => ({ date: from, time }))[0] : /evening|afternoon/i.test(text) ? free.filter((t) => t >= "12:00").map((time) => ({ date: from, time }))[0] : undefined;
-    return { d, slot: hit ?? nextFree(d, from, busy) };
+    return { d, missed: taken(text, free), slot: hit ?? nextFree(d, from, busy) };
   }).filter((x) => x.slot).sort((a, b) => `${a.slot!.date}${a.slot!.time}`.localeCompare(`${b.slot!.date}${b.slot!.time}`));
   if (!options.length) return { text: "I found no free slot in the two weeks after that date. Try another doctor or department.", read, memory: kept };
-  const { d, slot } = options[0];
+  const { d, slot, missed } = options[0];
   const others = freeSlots(d, slot!.date, busy).map((s) => s.time).filter((t) => t !== slot!.time).slice(0, 3);
   return {
-    text: `${kept.date && slot!.date !== kept.date ? `Nothing is free ${dayName(c, kept.date)}. The next slot` : "This slot"} is free. Check it, then book.`, read: [...read, `Checked the hours and bookings of ${plural(choice.length, "doctor")}`], memory: kept,
+    text: `${kept.date && slot!.date !== kept.date ? `Nothing is free ${dayName(c, kept.date)}. The next slot` : `${missed}This slot`} is free. Check it, then book.`, read: [...read, `Checked the hours and bookings of ${plural(choice.length, "doctor")}`], memory: kept,
     blocks: [{ kind: "proposal", proposal: {
       id: `book-${patient.id}-${d.id}-${slot!.date}-${slot!.time}`, title: mine ? "Book your visit" : `Book ${patient.name}`, when: { date: slot!.date, time: slot!.time }, facts: [["Doctor", `${d.name}, ${d.specialization}`], ["When", `${fmtWeekday(slot!.date)} at ${fmtTime(slot!.time)}`], ["Where", c.find("branches", d.branchId)?.name ?? ""], ["Fee", inr(d.fee)]], approveLabel: "Book visit",
       run: async () => {

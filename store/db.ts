@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { dropAllFiles } from "@/lib/files";
 import { createDataset, type Dataset } from "@/lib/mock-data";
 
 // The records on screen. Pages read from here through hooks; only lib/api writes to it.
@@ -34,5 +35,6 @@ export async function openDemo() {
 
 /** Puts every record back to the sample data, with dates placed around today. */
 export function resetDemo() {
+  void dropAllFiles();
   useDb.setState({ ...createDataset(), ready: true });
 }

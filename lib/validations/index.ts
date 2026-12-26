@@ -1,3 +1,4 @@
+import { REPORT_KINDS } from "@/lib/report-kinds";
 import { z } from "zod";
 
 // The rules for every form. The same schemas can guard the API later.
@@ -137,6 +138,7 @@ export const tenantSchema = z.object({ name: required("the hospital’s name"), 
 export const supportSchema = z.object({ reason: required("a reason"), hours: z.string() });
 export const profileSchema = z.object({ phone, email: optionalEmail, address: z.string(), city: required("the city"), contactName: z.string(), contactRelation: z.string(), contactPhone: optionalPhone });
 export const accountSchema = z.object({ callMe: z.string().trim().max(24, "Use 24 letters or fewer."), phone });
+export const reportSchema = z.object({ files: z.array(z.custom<File>()).min(1, "Choose a file first."), kind: z.enum(REPORT_KINDS), lab: z.string().trim().max(80, "Use 80 letters or fewer."), testedOn: z.string(), note: z.string().trim().max(300, "Use 300 letters or fewer.") });
 export const portalBookingSchema = z.object({ departmentId: choose("a department"), doctorId: choose("a doctor"), date, time: z.string().min(1, "Choose a time slot."), reason: required("the reason for the visit") });
 export const userSchema = z.object({ name: required("the name"), email, phone, roleId: choose("a role"), hospitalId: z.string(), branchIds: z.array(z.string()), departmentId: z.string(), doctorId: z.string(), staffId: z.string(), patientId: z.string(), extra: z.array(z.string()) });
 export const roleSchema = z.object({ name: required("a name"), description: required("what the role is for"), base: z.string() });

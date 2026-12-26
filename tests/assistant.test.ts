@@ -1,3 +1,4 @@
+import { fmtTime } from "@/lib/utils/format";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { answer, suggestions } from "@/lib/assistant/answer";
 import { understand } from "@/lib/assistant/understand";
@@ -133,11 +134,16 @@ describe("the assistant", () => {
     expect(all(r)).toMatch(/Sulfa/);
   });
   it("moves a visit and puts it back", async () => {
-    const [p] = proposals(talk("receptionist", "Move Priya Iyer to Monday", "9:30 AM instead"));
-    const visit = () => useDb.getState().appointments.find((a) => a.id === "HOS-2027-003")!;
+    // Which times are free depends on the day the tests run, so one of the offered times is taken.
+    const other = talk("receptionist", "Move Priya Iyer to Monday").next![0];
+    const reply = talk("receptionist", "Move Priya Iyer to Monday", other);
+    const [p] = proposals(reply);
+    expect(reply.text).not.toMatch(/not free/);
+    expect(talk("receptionist", "Move Priya Iyer to Monday", "3:07 AM instead").text).toMatch(/time you named is not free/);
+    const visit = () => useDb.getState().appointments.find((a) => p.id.startsWith(`move-${a.id}-`))!;
     const was = { ...visit() };
     await p.run();
-    expect(visit().time).toBe("09:30");
+    expect(`${fmtTime(visit().time)} instead`).toBe(other);
     await p.undo!();
     expect(visit()).toMatchObject({ date: was.date, time: was.time, status: was.status });
   });

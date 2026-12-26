@@ -95,4 +95,6 @@ The demo decides these in the browser. A real server has to decide them again, b
   `POST /support-grants/:id/end` is for both. `GET /tenants/:id/support-view` answers only while a grant is active.
 - **New hospitals.** `onboardHospital` in `lib/services/people.ts` creates the hospital, its settings, a branch, the agents and the
   owner's account. On a server that is one transaction.
-- **Documents.** Uploads keep a file's name and size only. Add signed upload URLs and store files privately.
+- **Documents.** The demo keeps added files in IndexedDB (`lib/files.ts`). A server needs signed upload URLs, private storage, a
+  virus scan, its own check of type and size, and links that expire. A patient may add to their own record and remove only what they
+  added: `lib/services/records.ts` has the rules, and the server must check them again.

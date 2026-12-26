@@ -10,6 +10,7 @@ import type { Patient } from "@/types";
 export function PatientBrief({ patient: p, onRecords }: { patient: Patient; onRecords?: () => void }) {
   const c = useAssistantContext();
   const ask = useAsk();
+  const fresh = p.documents.filter((d) => d.from === "patient" && !d.seen).length;
   if (!c) return null;
   return (
     <section className="patient-brief" aria-label="Summary of the record">
@@ -20,7 +21,7 @@ export function PatientBrief({ patient: p, onRecords }: { patient: Patient; onRe
       </div>
       <div className="patient-brief__do">
         <Button size="sm" icon="chat" onClick={() => ask("Tell me about this patient", { about: p.id, names: [p.name] })}>Ask about {p.name.split(" ")[0]}</Button>
-        {onRecords && <Button size="sm" icon="doc" onClick={onRecords}>Reports and X-rays</Button>}
+        {onRecords && <Button size="sm" icon="doc" onClick={onRecords}>Reports and X-rays{fresh > 0 && <span className="num">, {fresh} new</span>}</Button>}
         {c.can("appointments.create") && <Button size="sm" onClick={() => ask(`Book ${p.id}`)}>Find a slot</Button>}
       </div>
     </section>

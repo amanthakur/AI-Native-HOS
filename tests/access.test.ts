@@ -6,6 +6,8 @@ import { ROLES, type BaseRole } from "@/lib/permissions/roles";
 import { busyTimes, isMedicine, visible } from "@/lib/permissions/scope";
 import { decideRefund, requestRefund } from "@/lib/services/finance";
 import { decideSupport, grantState, requestSupport, saveOwnAccount } from "@/lib/services/people";
+import { fileType } from "@/lib/files";
+import { addReports, markSeen, removeReport } from "@/lib/services/records";
 import { comparable, labRows, medicinesOf, recordsOf } from "@/lib/records";
 import { sell } from "@/lib/services/supply";
 import { AREAS, findRoute, mayOpen, pathFor, routesOf } from "@/lib/routes/registry";
@@ -15,6 +17,10 @@ import { useDb } from "@/store/db";
 import { buildSession, useSessionStore } from "@/store/session";
 import type { CollectionName, Collections } from "@/types";
 
+vi.mock("@/lib/files", async (real) => {
+  const kept = new Map<string, Blob>();
+  return { ...(await real<typeof import("@/lib/files")>()), keepFile: async (id: string, f: Blob) => void kept.set(id, f), dropFile: async (id: string) => { const f = kept.get(id); kept.delete(id); return f; }, dropAllFiles: async () => kept.clear() };
+});
 vi.mock("neev", () => ({ toast: Object.assign(() => 0, { error: () => 0, success: () => 0 }) }));
 
 const db = createDataset();
@@ -170,6 +176,55 @@ describe("a patient's records", () => {
       const fats = at(`D-${i}`, "lipids");
       expect(n(fats, "Total")).toBe(n(fats, "HDL") + n(fats, "LDL") + n(fats, "VLDL"));
     }
+  });
+});
+
+describe("reports from other labs", () => {
+  // The browser's file store is not here in the tests, so the services are tried without it.
+  const add = (id: string) => addReports(id, { kind: "Blood or urine test", lab: "City Lab", testedOn: "2026-01-05", note: "Fasting", files: [new File(["%PDF"], "scan.pdf", { type: "application/pdf" })] });
+  const docs = () => now().patients.find((p) => p.id === "PT-1001")!.documents;
+  beforeEach(() => { useDb.setState({ ...createDataset(), ready: true }); });
+
+  it("lets a patient add to their own record, and nobody else's", async () => {
+    signIn("patient");
+    const before = now().patients;
+    await add("PT-1001");
+    expect(docs()[0]).toMatchObject({ from: "patient", lab: "City Lab", testedOn: "2026-01-05", kind: "PDF" });
+    expect(now().patients.filter((p) => p.id !== "PT-1001")).toEqual(before.filter((p) => p.id !== "PT-1001"));
+    await expect(add("PT-1002")).rejects.toThrow(/own record/);
+    // Straight through the data layer it is refused: there a patient could replace what the hospital wrote.
+    await expect(api.patients.update("PT-1001", { documents: [] })).rejects.toThrow();
+  });
+  it("lets a patient take back their own file, never a hospital report", async () => {
+    signIn("patient");
+    const [mine] = await add("PT-1001");
+    await expect(removeReport("PT-1001", docs().find((d) => d.sample)!)).rejects.toThrow();
+    const undo = await removeReport("PT-1001", mine);
+    expect(docs().some((d) => d.id === mine.id)).toBe(false);
+    await undo();
+    expect(docs()[0].id).toBe(mine.id);
+  });
+  it("shows it to the doctor as new until the doctor opens it", async () => {
+    signIn("patient");
+    const [d] = await add("PT-1001");
+    signIn("nurse");
+    await markSeen("PT-1001", d.id);
+    expect(docs()[0].seen).toBeUndefined();
+    signIn("doctor");
+    await expect(removeReport("PT-1001", d)).rejects.toThrow();
+    await markSeen("PT-1001", d.id);
+    expect(docs()[0].seen?.by).toMatch(/^Dr\. /);
+  });
+  it("takes PDFs, photos and videos, and nothing else", async () => {
+    expect([["a.pdf", "application/pdf"], ["a.jpg", "image/jpeg"], ["a.mov", "video/quicktime"], ["a.svg", "image/svg+xml"], ["a.html", "text/html"]].map(([name, type]) => fileType({ name, type }))).toEqual(["pdf", "image", "video", undefined, undefined]);
+    signIn("patient");
+    await expect(addReports("PT-1001", { kind: "Something else", files: [new File(["x"], "a.html", { type: "text/html" })] })).rejects.toThrow(/PDF, a photo or a video/);
+  });
+  it("writes the file's number in the audit log, not the lab or the note", async () => {
+    signIn("patient");
+    await add("PT-1001");
+    await vi.waitFor(() => expect(now().auditLog[0].action).toBe("Added own report"));
+    expect(JSON.stringify(now().auditLog[0])).not.toMatch(/City Lab|Fasting/);
   });
 });
 

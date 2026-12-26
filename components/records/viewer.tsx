@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button, Icon } from "neev";
-import { columns, equalizer } from "neev/icons";
-import { comparable, filmOf, openedHere, type RecordFile } from "@/lib/records";
+import { columns, equalizer, playCircle } from "neev/icons";
+import { comparable, filmOf, type RecordFile } from "@/lib/records";
+import { useStoredFile, type Stored } from "@/lib/files";
 import { fmtDate } from "@/lib/utils/format";
 import { Paper, sample, type Who } from "./paper";
 
@@ -19,9 +20,10 @@ export function RecordViewer({ files, id, patient, onSelect, onClose }: Props) {
   const at = Math.max(0, files.findIndex((f) => f.id === id));
   const f = files[at];
   const film = filmOf(f);
-  const added = f ? openedHere.get(f.id) : undefined;
+  const byHand = !!f?.document && !f.document.sample;
+  const added = useStoredFile(byHand ? f.id : undefined);
   const [side, setSide] = useState<"film" | "page">("film");
-  const picture = (film && side === "film") || (added && !added.pdf);
+  const picture = (film && side === "film") || added?.type === "image";
 
   useEffect(() => {
     const d = box.current;
@@ -38,7 +40,7 @@ export function RecordViewer({ files, id, patient, onSelect, onClose }: Props) {
     <dialog
       ref={box} className="viewer" aria-label={`${f.title}, ${patient.name}`} onClose={onClose}
       onKeyDown={(e) => {
-        if ((e.target as HTMLElement).matches("input")) return;
+        if ((e.target as HTMLElement).matches("input, video")) return;
         if (e.key === "ArrowRight") go(1);
         if (e.key === "ArrowLeft") go(-1);
       }}
@@ -47,18 +49,22 @@ export function RecordViewer({ files, id, patient, onSelect, onClose }: Props) {
       <style>{"@page { size: A4; margin: 0; }"}</style>
       <header className="viewer__bar">
         <Button variant="ghost" size="icon" icon="close" aria-label="Close" onClick={() => box.current?.close()} />
-        <div className="viewer__title" aria-live="polite"><strong>{f.title}</strong><span><i>{patient.name}, </i>{fmtDate(f.date)}</span></div>
+        <div className="viewer__title" aria-live="polite"><strong>{f.title}</strong><span><i>{patient.name}, </i>{fmtDate(f.date)}{f.document?.lab && `, ${f.document.lab}`}</span></div>
         {film && <div className="viewer__sides" role="group" aria-label="Show"><button type="button" aria-pressed={side === "film"} onClick={() => setSide("film")}>Picture</button><button type="button" aria-pressed={side === "page"} onClick={() => setSide("page")}>Report</button></div>}
-        {(!added || !added.pdf) && <Button className="viewer__print" variant="ghost" icon="printer" aria-label="Print or save as PDF" onClick={() => window.print()}><span>Print or save PDF</span></Button>}
+        {added && <Button className="viewer__print" variant="ghost" icon="download" aria-label="Download" href={added.url} download={downloadName(f, added)}><span>Download</span></Button>}
+        {!byHand && <Button className="viewer__print" variant="ghost" icon="printer" aria-label="Print or save as PDF" onClick={() => window.print()}><span>Print or save PDF</span></Button>}
       </header>
+      {f.document?.note && <p className="viewer__note"><strong>{f.document.from === "patient" ? `Note from ${patient.name}` : "Note"}</strong> {f.document.note}</p>}
       {files.length > 1 && (
         <nav className="viewer__list" aria-label="Files">
           <ul>{files.map((x) => <li key={x.id}><button type="button" aria-current={x.id === f.id ? "true" : undefined} onClick={() => onSelect(x.id)}><Thumb file={x} patient={patient} small /><span>{x.title}<small>{fmtDate(x.date)}</small></span></button></li>)}</ul>
         </nav>
       )}
-      <div className="viewer__stage" data-film={picture ? "" : undefined}>
+      <div className="viewer__stage" data-film={picture || added?.type === "video" ? "" : undefined}>
         {film && side === "film" ? <Films key={f.id} files={files} file={f} />
-          : added?.pdf ? <iframe className="viewer__pdf" src={added.url} title={f.title} />
+          : added?.type === "pdf" ? <iframe className="viewer__pdf" src={added.url} title={f.title} />
+          : added?.type === "video" ? <Clip key={f.id} src={added.url} title={f.title} />
+          : byHand && added === undefined ? null
           : added ? <Films key={f.id} files={[]} file={f} src={added.url} />
           : <Pages key={f.id}><Paper file={f} patient={patient} /></Pages>}
         {files.length > 1 && <>
@@ -67,10 +73,19 @@ export function RecordViewer({ files, id, patient, onSelect, onClose }: Props) {
         </>}
       </div>
       {/* A film on screen still prints as its report, which holds the picture. */}
-      {picture && <div className="viewer__paper" aria-hidden="true">{added ? <img src={added.url} alt="" /> /* eslint-disable-line @next/next/no-img-element */ : <Paper file={f} patient={patient} />}</div>}
+      {picture && !added && <div className="viewer__paper" aria-hidden="true"><Paper file={f} patient={patient} /></div>}
     </dialog>,
     document.body,
   );
+}
+
+const downloadName = (f: RecordFile, s: Stored) => `${f.title.replace(/[^\w -]/g, "")} ${f.date}${s.type === "pdf" ? ".pdf" : ""}`;
+
+/** Some phones film in a format that other browsers can't play. Then the file can still be downloaded. */
+function Clip({ src, title }: { src: string; title: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <p className="viewer__sorry">This browser can’t play this video. Download it to watch it.</p>;
+  return <video className="viewer__video" src={src} controls playsInline preload="metadata" aria-label={title} onError={() => setFailed(true)} />;
 }
 
 /** Paper at its real size, or as wide as the window allows. */
@@ -206,11 +221,18 @@ function Film({ file, src, style, look, onLook, label }: { file: RecordFile; src
 /** A small picture of the page or film itself, so people find a file by how it looks. */
 export function Thumb({ file, patient, small }: { file: RecordFile; patient: Who; small?: boolean }) {
   const film = filmOf(file);
-  const added = openedHere.get(file.id);
+  const byHand = !!file.document && !file.document.sample;
+  const added = useStoredFile(byHand ? file.id : undefined);
+  if (byHand && added?.type !== "image") return (
+    <span className="thumb" data-small={small ? "" : undefined} data-film={added?.type === "video" && !small ? "" : undefined} aria-hidden="true">
+      {added?.type === "video" && !small && <video src={`${added.url}#t=0.1`} muted playsInline preload="metadata" tabIndex={-1} />}
+      <span className="thumb__type"><Icon name={file.document!.kind === "Video" ? playCircle : "doc"} />{!small && file.document!.kind}</span>
+    </span>
+  );
   return (
-    <span className="thumb" data-small={small ? "" : undefined} data-film={film || (added && !added.pdf) ? "" : undefined} aria-hidden="true">
+    <span className="thumb" data-small={small ? "" : undefined} data-film={film || added ? "" : undefined} aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element -- a static export has no image server */}
-      {film || (added && !added.pdf) ? <img src={film ? sample(film.src) : added!.url} alt="" loading="lazy" /> : small ? <Icon name={file.kind === "bill" ? "rupee" : file.kind === "prescription" ? "edit" : "doc"} /> : <span className="thumb__page"><Paper file={file} patient={patient} /></span>}
+      {film || added ? <img src={film ? sample(film.src) : added!.url} alt="" loading="lazy" /> : small ? <Icon name={file.kind === "bill" ? "rupee" : file.kind === "prescription" ? "edit" : "doc"} /> : <span className="thumb__page"><Paper file={file} patient={patient} /></span>}
     </span>
   );
 }

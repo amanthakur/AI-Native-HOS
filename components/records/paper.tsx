@@ -3,7 +3,7 @@
 import { BrandMark } from "@/components/layout/brand";
 import { useLookup, useSettings } from "@/hooks/use-data";
 import { invoiceDue, invoicePaid, invoiceTotal } from "@/lib/billing";
-import { filmOf, labRows, openedHere, type RecordFile } from "@/lib/records";
+import { filmOf, labRows, type RecordFile } from "@/lib/records";
 import { fmtDate, fmtDateTime, inr, plural } from "@/lib/utils/format";
 import type { Patient } from "@/types";
 
@@ -100,7 +100,7 @@ function Body({ file: f, patient: p }: { file: RecordFile; patient: Who }) {
   return (
     <>
       <h3>{f.title}</h3>
-      <p>{openedHere.has(f.id) ? "Open this file on screen to see it." : "This demo keeps the name of an added file, not the file itself. It can be opened until the page is reloaded. A real hospital would keep it in private storage."}</p>
+      <p>This file is not in this browser. The demo keeps added files only in the browser where they were added. A real hospital would keep them in private storage.</p>
     </>
   );
 }

@@ -51,6 +51,8 @@ boundary. Before one real patient is entered, everything below has to exist on a
 - Addresses hold record IDs only. No names, phone numbers or reasons.
 - The app writes nothing to the browser console.
 - CSV exports contain patient data. A server should produce them, log them and check `reports.export` or `billing.export`.
+- Files that people add lie in the browser's own database (`lib/files.ts`) without encryption. They stay there after signing out, and
+  anyone with that browser can read them. The form says so and asks for sample files only.
 
 ## Before real data
 

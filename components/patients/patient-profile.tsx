@@ -78,7 +78,7 @@ export function PatientProfile() {
         <TabsPanel value="appointments" className="pt-6"><AppointmentsTable rows={visits} hidePatient newestFirst emptyTitle="No visits yet" /></TabsPanel>
         {clinical && <TabsPanel value="medical" className="pt-6"><Medical patient={p} /></TabsPanel>}
         {clinical && <TabsPanel value="notes" className="pt-6"><Notes patient={p} /></TabsPanel>}
-        {clinical && <TabsPanel value="records" className="pt-6"><RecordLibrary patient={p} manage /></TabsPanel>}
+        {clinical && <TabsPanel value="records" className="pt-6"><RecordLibrary key={query.get("file")} patient={p} start={query.get("file") ?? undefined} /></TabsPanel>}
         {money && <TabsPanel value="billing" className="pt-6"><InvoicesTable rows={invoices} hidePatient /></TabsPanel>}
         {can("conversations.view") && <TabsPanel value="conversations" className="grid gap-6 pt-6">
           {chats.length ? chats.map((c) => (

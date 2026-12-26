@@ -17,7 +17,7 @@ import type { AssistantContext } from "./context";
 import { draftReply } from "./briefing";
 import { report } from "./report";
 import { recordsOf } from "@/lib/records";
-import { askWho, byTime, dayName, findPerson, first, live, parseDate, patientBrief, patientRow, PRONOUN, readTime, visitRow, whoIs, type Intent } from "./shared";
+import { askWho, byTime, dayName, findPerson, first, live, parseDate, patientBrief, patientRow, PRONOUN, readTime, taken, visitRow, whoIs, type Intent } from "./shared";
 import type { Block, Memory, Proposal, Reply, Row, Tone } from "./types";
 
 // What the assistant can do in a conversation: questions about one patient, writing things down, moving visits and
@@ -254,7 +254,7 @@ export const SKILLS: Intent[] = [
       const slot = asked ? { date: said ?? a.date, time: asked } : said && free.includes(a.time) ? { date: said, time: a.time } : said && free.length ? { date: said, time: free[0] } : nextFree(doctor, said ?? addDays(a.date, 1), busy);
       if (!slot) return { text: `${doctor.name} has no free slot in the two weeks after that.`, read: ["Checked free slots"], next: ["Who is free tomorrow?"] };
       const [was, more] = [{ doctorId: a.doctorId, date: a.date, time: a.time, status: a.status }, freeSlots(doctor, slot.date, busy).map((s) => s.time).filter((t) => t !== slot.time).slice(0, 3)];
-      return { text: said && slot.date !== said ? `${doctor.name} is not free ${dayName(c, said)}. The next slot is below.` : "This slot is free. Nobody is told automatically.", read: ["Found the visit", `Checked ${doctor.name}’s free slots`], about: self ? undefined : a.patientId, view: self ? undefined : { kind: "day", date: slot.date, doctorId: doctor.id }, blocks: [propose({
+      return { text: said && slot.date !== said ? `${doctor.name} is not free ${dayName(c, said)}. The next slot is below.` : `${taken(text.replace(a.id, ""), free)}This slot is free. Nobody is told automatically.`, read: ["Found the visit", `Checked ${doctor.name}’s free slots`], about: self ? undefined : a.patientId, view: self ? undefined : { kind: "day", date: slot.date, doctorId: doctor.id }, blocks: [propose({
         id: `move-${a.id}-${slot.date}-${slot.time}`, title: self ? "Move your visit" : `Move ${a.patientName}’s visit`, when: { date: slot.date, time: slot.time, from: { date: a.date, time: a.time } }, facts: [["From", `${fmtWeekday(a.date)}, ${fmtTime(a.time)}`], ["To", `${fmtWeekday(slot.date)}, ${fmtTime(slot.time)}`], ["Doctor", doctor.name]], approveLabel: "Move visit",
         run: async () => { await rescheduleAppointment(a.id, doctor.id, slot.date, slot.time); return `Moved to **${fmtWeekday(slot.date)} at ${fmtTime(slot.time)}**. The reference stays ${a.id}.`; },
         undo: async () => { await rescheduleAppointment(a.id, was.doctorId, was.date, was.time); await api.appointments.update(a.id, { date: was.date, status: was.status }); },

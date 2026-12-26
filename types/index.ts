@@ -67,7 +67,12 @@ export type Doctor = {
 
 /** The drawn examples a demo file can show. */
 export type SampleId = "chest-a" | "chest-b" | "hand" | "knee" | "blood-count" | "lipids" | "thyroid" | "sugar" | "ecg" | "visit-summary" | "referral";
-export type PatientDocument = { id: string; name: string; kind: string; size: number; uploadedOn: ISODate; sample?: SampleId };
+export type PatientDocument = { id: string; name: string; kind: string; size: number; uploadedOn: ISODate; sample?: SampleId;
+  /** Who added a file by hand. Reports from the hospital itself have none. */
+  from?: "patient" | "staff"; scan?: boolean; lab?: string; testedOn?: ISODate; note?: string;
+  /** The first doctor who opened what the patient added. */
+  seen?: { by: string; at: ISODateTime };
+};
 export type Medication = { id: string; name: string; dose: string; since: ISODate };
 
 export type Patient = {

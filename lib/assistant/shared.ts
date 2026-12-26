@@ -21,10 +21,13 @@ export function parseDate(text: string, today?: string) {
   return readDate(said);
 }
 /** A time in a sentence: "at 10", "10:30", "4 pm". Not the 28 in "28 Dec". */
+const TIME = /\b\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)\b|\bat\s+\d{1,2}(?:[:.]\d{2})?\b|\b\d{1,2}[:.]\d{2}\b/;
 export const readTime = (text: string, free: string[]) => {
-  const said = text.toLowerCase().match(/\b\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)\b|\bat\s+\d{1,2}(?:[:.]\d{2})?\b|\b\d{1,2}[:.]\d{2}\b/)?.[0];
+  const said = text.toLowerCase().match(TIME)?.[0];
   return said ? parseTime(said.replace(/^at\s+/, ""), free) : undefined;
 };
+/** To say it plainly when the time someone named is taken. */
+export const taken = (text: string, free: string[]) => (TIME.test(text.toLowerCase()) && !readTime(text, free) ? "The time you named is not free. " : "");
 export const byTime = (a: Appointment, b: Appointment) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`);
 export const live = (a: Appointment) => a.status !== "Cancelled" && a.status !== "No-show";
 export const dayName = (c: AssistantContext, d: string) => (d === c.today ? "today" : d === addDays(c.today, 1) ? "tomorrow" : `on ${fmtWeekday(d)}`);

@@ -32,7 +32,7 @@ export const PLATFORM_PERMISSIONS = [
 ] as const;
 
 /** The patient portal. A person's own records only, whatever else is true. */
-export const PORTAL_PERMISSIONS = [["portal.view", "Use the patient portal"], ["portal.book", "Book and change own visits"], ["portal.message", "Message the hospital"], ["portal.edit_profile", "Edit own contact details"]] as const;
+export const PORTAL_PERMISSIONS = [["portal.view", "Use the patient portal"], ["portal.book", "Book and change own visits"], ["portal.message", "Message the hospital"], ["portal.edit_profile", "Edit own contact details"], ["portal.add_reports", "Add own reports"]] as const;
 
 export type HospitalPermission = (typeof PERMISSION_GROUPS)[number]["items"][number][0];
 export type Permission = HospitalPermission | (typeof PLATFORM_PERMISSIONS)[number][0] | (typeof PORTAL_PERMISSIONS)[number][0];
