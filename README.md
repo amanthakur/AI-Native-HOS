@@ -76,6 +76,16 @@ show nobody. The app lists files. It does not read or explain them.
 
 ![An X-ray compared with an earlier one](docs/assets/records.jpg)
 
+## Two brands
+
+**Hospital OS** is the product: the top of the menu, the sign-in page and the tab icon. **The hospital** is where people work or are
+treated, so its logo stands under the product's name in the menu, in the top bar on phones, on the profile badge, and at the head of
+every bill, prescription and report. Those pages carry "Made with Hospital OS" in small print.
+
+Owners and administrators change it in **Settings, Hospital profile**. Empty space around a logo is cut off, a white logo gets a dark
+ground, and an SVG is turned into pixels. Each hospital has its own, and one without a logo shows its initials. The logos of
+Aarohan and Nirvaah are made up. The code is in `lib/branding.ts`, and the product's mark in `components/layout/brand.tsx`.
+
 ## My profile
 
 The picture at the top right opens a menu, and its first line opens **My Profile**. All ten roles have one at `/<area>/profile`.

@@ -1,0 +1,161 @@
+/* The hospital's logo. White ground in light and dark, because logos are drawn for white. */
+.hospital-logo {
+  display: inline-grid;
+  overflow: hidden;
+  width: var(--size);
+  height: var(--size);
+  flex: none;
+  box-sizing: border-box;
+  place-items: center;
+  padding: calc(var(--size) * 0.11);
+  border-radius: calc(var(--size) * 0.27);
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgb(18 59 80 / 0.14);
+}
+.hospital-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+}
+.hospital-logo[data-letters] {
+  padding: 0;
+  background: #dfe8ed;
+  color: #123b50;
+  font: 600 calc(var(--size) * 0.38) / 1 var(--nv-font-sans);
+  letter-spacing: -0.02em;
+}
+.hospital-logo[data-plain] {
+  width: auto;
+  max-width: calc(var(--size) * 3);
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.hospital-logo[data-plain] img {
+  width: auto;
+  max-width: 100%;
+}
+/* Under the product's name in the menu. */
+.place {
+  display: flex;
+  min-width: 0;
+  flex: none;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0.25rem 0 0.5rem;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 14px;
+  background: var(--nv-surface-sunken);
+  color: var(--nv-ink);
+  font: var(--nv-font-body);
+  text-align: left;
+}
+button.place {
+  cursor: pointer;
+  transition: background var(--nv-dur-fast);
+}
+button.place:hover {
+  background: var(--nv-surface-pressed);
+}
+.place__text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+.place__text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.place__text strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--nv-text-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  white-space: normal;
+}
+.place__text small {
+  color: var(--nv-ink-2);
+  font-size: var(--nv-text-sm);
+}
+.place > .nv-icon {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  color: var(--nv-ink-3);
+}
+@media (min-width: 1024px) {
+  .nv-shell[data-collapsed] .place {
+    justify-content: center;
+    padding: 0.375rem;
+    background: none;
+  }
+  .topline__place {
+    display: none;
+  }
+}
+.topline__place {
+  line-height: 0;
+}
+.logo-set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+.logo-set figure {
+  min-width: 0;
+  margin: 0;
+}
+.logo-set figure > span {
+  display: flex;
+  min-width: 13rem;
+  min-height: 4.5rem;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+}
+.logo-set figure > span > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.logo-set strong {
+  font-weight: 600;
+}
+.logo-set small {
+  font-size: var(--nv-text-sm);
+}
+.logo-set__menu {
+  background: var(--nv-surface-sunken);
+}
+.logo-set__menu small {
+  color: var(--nv-ink-2);
+}
+.logo-set__paper {
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgb(18 59 80 / 0.14);
+  color: #172b4d;
+}
+.logo-set__paper small {
+  color: #475a78;
+}
+.logo-set__do {
+  display: flex;
+  gap: 0.5rem;
+}
+.paper-a4 .paper-a4__made {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}

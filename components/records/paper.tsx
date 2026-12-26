@@ -1,6 +1,7 @@
 "use client";
 
 import { BrandMark } from "@/components/layout/brand";
+import { HospitalLogo } from "@/components/layout/hospital-logo";
 import { useLookup, useSettings } from "@/hooks/use-data";
 import { invoiceDue, invoicePaid, invoiceTotal } from "@/lib/billing";
 import { filmOf, labRows, type RecordFile } from "@/lib/records";
@@ -22,7 +23,7 @@ export function Paper({ file: f, patient: p }: { file: RecordFile; patient: Who 
   return (
     <article className="paper-a4">
       <header>
-        <BrandMark size={44} />
+        <HospitalLogo size={52} plain />
         <div><strong>{hospital.name}</strong><span>{branch ? [branch.address, !branch.address.includes(branch.city) && branch.city].filter(Boolean).join(", ") : hospital.address}</span><span>{hospital.phone}, {hospital.email}</span></div>
         <h2>{title}</h2>
       </header>
@@ -31,6 +32,7 @@ export function Paper({ file: f, patient: p }: { file: RecordFile; patient: Who 
       <footer>
         <p><strong>Demo sample, not a real medical record.</strong> The person, the numbers and the names on this page are made up.</p>
         {f.kind === "bill" && <p>{billing.footer}</p>}
+        <p className="paper-a4__made"><BrandMark size={16} />Made with Hospital OS</p>
       </footer>
     </article>
   );

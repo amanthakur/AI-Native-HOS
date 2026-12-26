@@ -6,6 +6,7 @@ import { Avatar, Button, EmptyState, Icon, Lozenge, Tabs, TabsList, TabsPanel, T
 import { building, camera } from "neev/icons";
 import { Practice } from "@/components/doctors/doctor-profile";
 import { BrandMark } from "@/components/layout/brand";
+import { HospitalLogo } from "@/components/layout/hospital-logo";
 import { PageSkeleton, Facts, Section } from "@/components/ui/layout";
 import { FormGrid, PhoneField, SchemaForm, TextField } from "@/components/ui/form";
 import { PortalRecord } from "@/components/portal/portal-pages";
@@ -74,7 +75,7 @@ function Badge({ session }: { session: Session }) {
       <span className="badge__strap" aria-hidden="true" />
       <div className="badge__card">
         <span className="badge__slot" aria-hidden="true" />
-        <p className="badge__from"><BrandMark size={22} /><span>{base === "super_admin" ? "Hospital OS" : hospital}</span></p>
+        <p className="badge__from">{base === "super_admin" ? <BrandMark size={28} /> : <HospitalLogo size={32} />}<span>{base === "super_admin" ? "Hospital OS" : hospital}</span></p>
         <div className="badge__photo">
           <Avatar name={user.name.replace("Dr. ", "")} src={user.photo} size="xl" decorative />
           <button type="button" onClick={() => picker.current?.click()} disabled={busy} aria-label={user.photo ? "Change photo" : "Add a photo"}><Icon name={camera} /></button>

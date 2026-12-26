@@ -333,7 +333,8 @@ export type AppNotification = { id: string; title: string; body: string; at: ISO
 export type CustomRole = { id: string; name: string; description: string; base: BaseRole; permissions: Permission[] };
 
 export type Settings = {
-  hospital: { name: string; legalName: string; registration: string; phone: string; email: string; website: string; address: string };
+  hospital: { name: string; legalName: string; registration: string; phone: string; email: string; website: string; address: string;
+    /** A small picture as a data address. Undefined: never chosen. Empty: removed. */ logo?: string };
   appointments: { slotMinutes: number; advanceDays: number; cancelHours: number; reminderHours: number; allowOnline: boolean; autoConfirm: boolean };
   hours: { day: string; open: boolean; from: Time; to: Time }[];
   notifications: Record<string, Record<string, boolean>>;

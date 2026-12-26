@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { api, ForbiddenError } from "@/lib/api";
+import { api, ForbiddenError, saveSettings } from "@/lib/api";
+import { initialsOf, logoOf } from "@/lib/branding";
 import { CLINIC, createDataset, MAIN } from "@/lib/mock-data";
 import { grantable, HOSPITAL_PERMISSIONS, PLATFORM_PERMISSIONS } from "@/lib/permissions/permissions";
 import { ROLES, type BaseRole } from "@/lib/permissions/roles";
@@ -225,6 +226,31 @@ describe("reports from other labs", () => {
     await add("PT-1001");
     await vi.waitFor(() => expect(now().auditLog[0].action).toBe("Added own report"));
     expect(JSON.stringify(now().auditLog[0])).not.toMatch(/City Lab|Fasting/);
+  });
+});
+
+describe("the hospital's logo", () => {
+  const PICTURE = "data:image/webp;base64,AAAA";
+  beforeEach(() => { useDb.setState({ ...createDataset(), ready: true }); });
+  it("is changed by the owner for their own hospital only", async () => {
+    signIn("owner");
+    const other = now().settings[CLINIC];
+    await saveSettings("hospital", { ...now().settings[MAIN].hospital, logo: PICTURE });
+    expect(logoOf(MAIN, now().settings[MAIN])).toBe(PICTURE);
+    expect(now().settings[CLINIC]).toBe(other);
+  });
+  it("can't be changed by the front desk, a doctor or a patient", async () => {
+    for (const r of ["receptionist", "doctor", "patient"] as const) {
+      signIn(r);
+      await expect(saveSettings("hospital", { ...now().settings[MAIN].hospital, logo: PICTURE }), r).rejects.toThrow(ForbiddenError);
+    }
+  });
+  it("falls back to initials when removed or never chosen", () => {
+    const { hospital } = now().settings[MAIN];
+    expect(logoOf(MAIN, now().settings[MAIN])).toMatch(/^data:image/);
+    expect(logoOf(MAIN, { ...now().settings[MAIN], hospital: { ...hospital, logo: "" } })).toBe("");
+    expect(logoOf("HSP-new", now().settings[MAIN])).toBe("");
+    expect([initialsOf("Aarohan Hospitals"), initialsOf("Tulsi"), initialsOf("  ")]).toEqual(["AH", "T", "H"]);
   });
 });
 

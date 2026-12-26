@@ -1,5 +1,6 @@
 "use client";
 
+import { HospitalLogo } from "@/components/layout/hospital-logo";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button, Drawer, EmptyState, ProgressTracker, Select, toast, useConfirm } from "neev";
@@ -34,7 +35,7 @@ export function TenantsPage() {
   const rows = tenants.filter((t) => matches(query, t.name, t.city, t.contact) && (!status || t.status === status));
   const current = tenants.find((t) => t.id === openId);
   const columns: Col<Tenant>[] = [
-    { id: "name", header: "Hospital", sort: (t) => t.name, cell: (t) => <span className="grid"><strong className="font-medium">{t.name}</strong><small className="quiet">{t.kind}, {t.city}</small></span> },
+    { id: "name", header: "Hospital", sort: (t) => t.name, cell: (t) => <span className="flex items-center gap-3"><HospitalLogo id={t.id} size={32} /><span className="grid"><strong className="font-medium">{t.name}</strong><small className="quiet">{t.kind}, {t.city}</small></span></span> },
     { id: "plan", header: "Plan", hide: "sm", sort: (t) => t.plan, cell: (t) => t.plan },
     { id: "branches", header: "Branches", hide: "lg", align: "end", sort: (t) => t.branches, cell: (t) => num(t.branches) },
     { id: "users", header: "Users", hide: "sm", align: "end", sort: (t) => t.users, cell: (t) => <span className="num">{num(t.users)}</span> },

@@ -12,6 +12,7 @@
 @import "../styles/stage.css";
 @import "../styles/profile.css";
 @import "../styles/records.css";
+@import "../styles/branding.css";
 
 /* Neev's tokens as Tailwind utilities: text-ink-2, bg-sunken, border-line, rounded-lg… */
 @theme inline {

@@ -12,6 +12,7 @@ import { useOnAskPage } from "@/hooks/use-assistant";
 import { useAssistant } from "@/store/assistant";
 import { AgentsAtWork } from "@/components/ai/agents-at-work";
 import { BrandMark } from "./brand";
+import { PlaceCard } from "./place-card";
 import { currentRoute } from "./crumbs";
 
 const WORDS: Record<NonNullable<Route["count"]>, string> = { handoffs: "conversations need a person", approvals: "actions need approval", stock: "products are low", refunds: "refunds need a decision", requests: "stock requests are waiting" };
@@ -42,6 +43,7 @@ export function AppSidebar({ session }: { session: Session }) {
         </Link>
         <SidebarTrigger />
       </SidebarHeader>
+      {session.base !== "super_admin" && <PlaceCard session={session} />}
       <SidebarNav>
         <RecentChats home={`/${session.area}/ask`} />
         {AREAS[session.area].map((g) => {

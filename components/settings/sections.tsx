@@ -8,6 +8,7 @@ import { useSettings } from "@/hooks/use-data";
 import { saveSettings } from "@/lib/api";
 import { email, phone, required, whole } from "@/lib/validations";
 import type { Settings } from "@/types";
+import { LogoSettings } from "./logo";
 import { SLOT_OPTIONS } from "@/components/doctors/doctor-form";
 
 const saved = () => toast.success("Settings saved");
@@ -16,11 +17,14 @@ const same = (list: readonly string[]) => list.map((x) => ({ value: x, label: x 
 export function HospitalSettings() {
   const { hospital } = useSettings();
   return (
+    <>
+    <LogoSettings />
     <Panel>
-      <SchemaForm stays schema={z.object({ name: required("the name"), legalName: required("the legal name"), registration: z.string(), phone, email, website: z.string(), address: required("the address") })} defaults={hospital} submitLabel="Save changes" onSubmit={async (v) => { await saveSettings("hospital", v); saved(); }}>
+      <SchemaForm stays schema={z.object({ name: required("the name"), legalName: required("the legal name"), registration: z.string(), phone, email, website: z.string(), address: required("the address") })} defaults={hospital} submitLabel="Save changes" onSubmit={async (v) => { await saveSettings("hospital", { ...hospital, ...v }); saved(); }}>
         <FormGrid><TextField name="name" label="Hospital name" /><TextField name="legalName" label="Legal name" /><TextField name="registration" label="Registration number" description="A placeholder in this demo." /><TextField name="website" label="Website" /><PhoneField name="phone" label="Main phone number" /><TextField name="email" label="Email" type="email" /><AreaField name="address" label="Address" wide /></FormGrid>
       </SchemaForm>
     </Panel>
+    </>
   );
 }
 

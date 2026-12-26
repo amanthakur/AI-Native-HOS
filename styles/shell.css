@@ -282,14 +282,6 @@ main .page {
 .auth__form {
   width: min(100% - 2rem, 27rem);
 }
-.topline__hospital {
-  max-width: 13rem;
-}
-@media (max-width: 1100px) {
-  .topline .topline__hospital {
-    display: none;
-  }
-}
 /* A demo account on the login page. */
 .role-pick {
   display: flex;

@@ -3,20 +3,20 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { Avatar, Breadcrumbs, Button, Dialog, DialogContent, Icon, KeybindingHint, Lozenge, MenuItem, MenuSection, NotificationList, Popup, Select, SidebarTrigger, ThemeToggle, Tooltip, toast, type NotificationItem } from "neev";
-import { building } from "neev/icons";
-import { PlacePicker } from "@/components/auth/place-picker";
+import { Avatar, Breadcrumbs, Button, Icon, KeybindingHint, Lozenge, MenuItem, MenuSection, NotificationList, Popup, Select, SidebarTrigger, ThemeToggle, Tooltip, type NotificationItem } from "neev";
 import { useList, useNotices, useSettings } from "@/hooks/use-data";
 import { useGo } from "@/hooks/use-session";
-import { api, audit } from "@/lib/api";
-import { placesOf, signOut } from "@/lib/auth";
+import { api } from "@/lib/api";
+import { signOut } from "@/lib/auth";
 import { addDays, today } from "@/lib/utils/dates";
 import { fmtStamp, fmtTime, fmtWeekday } from "@/lib/utils/format";
-import { switchPlace, useSessionStore, type Session } from "@/store/session";
+import { useSessionStore, type Session } from "@/store/session";
 import { AssistantMark } from "@/components/assistant/mark";
 import { useOnAskPage } from "@/hooks/use-assistant";
 import { useAssistant, useTurns } from "@/store/assistant";
 import { GlobalSearch } from "./global-search";
+import { HospitalLogo } from "./hospital-logo";
+import { hasPlaces, SwitchPlace } from "./place-card";
 import { crumbsFor } from "./crumbs";
 
 export function TopLine({ session }: { session: Session }) {
@@ -25,11 +25,12 @@ export function TopLine({ session }: { session: Session }) {
   const [searching, setSearching] = useState(false);
   const [switching, setSwitching] = useState(false);
   const crumbs = crumbsFor(pathname);
-  const places = placesOf(session.user);
+  const hospital = useSettings().hospital.name;
   const inHospital = !["super_admin", "patient"].includes(session.base);
   return (
     <header className="topline">
       <SidebarTrigger />
+      {session.base !== "super_admin" && <span className="topline__place" role="img" aria-label={hospital}><HospitalLogo size={32} /></span>}
       <div className="topline__crumbs">
         <Breadcrumbs items={crumbs.map((c, i) => (c.href && i < crumbs.length - 1 ? { label: c.label, onClick: () => router.push(c.href!) } : { label: c.label }))} />
       </div>
@@ -43,26 +44,11 @@ export function TopLine({ session }: { session: Session }) {
         <KeybindingHint keys="Mod+K" size="sm" />
       </button>
       <Button className="topline__search-icon" variant="ghost" size="icon" icon="search" aria-label="Search" onClick={() => setSearching(true)} />
-      {inHospital && places.length > 1 && <HospitalButton onOpen={() => setSwitching(true)} />}
       {inHospital && <BranchSelect className="topline__branch" session={session} />}
       {session.base !== "super_admin" && <Notifications session={session} />}
-      <Account session={session} onSwitch={places.length > 1 ? () => setSwitching(true) : undefined} />
+      <Account session={session} onSwitch={hasPlaces(session) ? () => setSwitching(true) : undefined} />
       <GlobalSearch open={searching} onOpenChange={setSearching} session={session} />
-      <Dialog open={switching} onOpenChange={setSwitching}>
-        {switching && (
-          <DialogContent size="sm" title="Switch hospital or branch" description="Only the places you are assigned to.">
-            <PlacePicker user={session.user} start={{ hospitalId: session.hospitalId, branchId: session.branchId }} submitLabel="Switch" onPick={(hospitalId, branchId) => {
-              setSwitching(false);
-              if (hospitalId !== session.hospitalId) {
-                router.push(session.home);
-                void audit("Switched hospital", hospitalId, "Access");
-              }
-              switchPlace(hospitalId, branchId);
-              toast.success("Switched", { description: places.find((p) => p.hospital.id === hospitalId)?.hospital.name });
-            }} />
-          </DialogContent>
-        )}
-      </Dialog>
+      <SwitchPlace session={session} open={switching} onOpenChange={setSwitching} />
     </header>
   );
 }
@@ -76,11 +62,6 @@ function AskButton() {
       <button type="button" className="ask-button" aria-expanded={open} aria-label="Assistant" onClick={() => setOpen(!open)}><AssistantMark size={24} busy={turns.at(-1)?.done === false} /><span>Ask</span></button>
     </Tooltip>
   );
-}
-
-function HospitalButton({ onOpen }: { onOpen: () => void }) {
-  const { name } = useSettings().hospital;
-  return <Button className="topline__hospital" icon={building} iconEnd="chevron-down" onClick={onOpen} aria-label={`Hospital: ${name}. Switch`}>{name}</Button>;
 }
 
 export function BranchSelect({ className, session }: { className?: string; session: Session }) {

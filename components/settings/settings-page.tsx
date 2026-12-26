@@ -16,7 +16,7 @@ import { SupportSettings } from "./support";
 import { WhatsAppSettings } from "./whatsapp";
 
 const SECTIONS: Record<string, { description: string; view: ComponentType }> = {
-  hospital: { description: "The name and contact details on invoices and messages.", view: HospitalSettings },
+  hospital: { description: "The logo, name and contact details on bills, reports and messages.", view: HospitalSettings },
   branches: { description: "Each branch, its hours and who runs it.", view: BranchSettings },
   departments: { description: "Default fees, heads and which departments take bookings.", view: DepartmentSettings },
   appointments: { description: "Rules the front desk and the AI Receptionist both follow.", view: AppointmentSettings },
